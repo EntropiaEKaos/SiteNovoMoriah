@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import {useEffect,useMemo,useState} from "react";
+import {BedSingle,Users,CalendarDays,ArrowUpRight,TriangleAlert} from "lucide-react";
 import styles from "./shared-bed-map.module.css";
 
 type Room={id:string;name:string;roomNumber:string|null;bedCount:number;sharedRoom:boolean};
@@ -42,7 +43,7 @@ export default function SharedBedMap({rooms,events,from,to}:{rooms:Room[];events
   if(!room)return null;
   return <section className={styles.panel} aria-label="Mapa de camas dos quartos compartilhados" id="mapa-de-camas">
     <header className={styles.header}>
-      <div><span className={styles.eyebrow}>MORIAH • MAPA DE LEITOS</span><h2>Escolha uma cama</h2><p>Visualize a ocupação como em um mapa de assentos. Clique em um leito para consultar os detalhes.</p></div>
+      <div><span className={styles.eyebrow}><BedSingle size={16}/> MORIAH • MAPA DE LEITOS</span><h2>Mapa do hostel</h2><p>Consulte os leitos por triliche e altura, com as reservas vinculadas à data selecionada.</p></div>
       <Link href="/admin/reservas" className={styles.action}>Ver reservas ↗</Link>
     </header>
     <div className={styles.controls}>
@@ -52,17 +53,17 @@ export default function SharedBedMap({rooms,events,from,to}:{rooms:Room[];events
     </div>
     <p>Mapa limitado ao período carregado no calendário. Para outras datas, altere o período acima.</p>
     <div className={styles.stats}>
-      <div><strong>{room.bedCount}</strong><span>Camas cadastradas</span></div>
-      <div><strong>{occupiedCount}</strong><span>Com reserva atribuída</span></div>
-      <div><strong>{Math.max(0,room.bedCount-occupiedCount)}</strong><span>Sem atribuição</span></div>
+      <div><BedSingle size={18}/><strong>{room.bedCount}</strong><span>Camas cadastradas</span></div>
+      <div><Users size={18}/><strong>{occupiedCount}</strong><span>Com reserva atribuída</span></div>
+      <div><CalendarDays size={18}/><strong>{Math.max(0,room.bedCount-occupiedCount)}</strong><span>Sem atribuição</span></div>
     </div>
     <div className={styles.legend} aria-label="Legenda"><span><i className={styles.free}/> Sem atribuição</span><span><i className={styles.busy}/> Ocupada</span><span><i className={styles.chosen}/> Selecionada</span>{uncertain&&<span><i className={styles.warning}/> Conferir</span>}</div>
-    {uncertain&&<div className={styles.alert} role="status"><strong>Conferência necessária.</strong> {unassigned.length>0?`${unassigned.length} reserva(s) têm leitos pendentes. `:""}{legacy.length>0?`${legacy.length} reserva(s) usam numeração antiga e exigem conferência. `:""}{blocks.length>0?"Há bloqueios ou holds no quarto. ":""}{duplicates?"Existem leitos atribuídos a mais de uma reserva. ":""}A ausência de atribuição não garante disponibilidade real.</div>}
+    {uncertain&&<div className={styles.alert} role="status"><strong><TriangleAlert size={15}/> Conferência necessária.</strong> {unassigned.length>0?`${unassigned.length} reserva(s) têm leitos pendentes. `:""}{legacy.length>0?`${legacy.length} reserva(s) usam numeração antiga e exigem conferência. `:""}{blocks.length>0?"Há bloqueios ou holds no quarto. ":""}{duplicates?"Existem leitos atribuídos a mais de uma reserva. ":""}A ausência de atribuição não garante disponibilidade real.</div>}
     <div className={styles.layout}>
       <div className={styles.cabin}>
         <div className={styles.cabinTop}><span>QUARTO {room.roomNumber||room.name}</span><span>{room.bedCount} LEITOS</span></div>
         <div className={styles.seatGrid}>
-          {Array.from({length:Math.min(bunkCount,100)},(_,index)=>{const number=index+1;return <div key={number} style={{display:"flex",flexDirection:"column",gap:6,padding:8,border:"1px solid #cbd5e1",borderRadius:10}}><strong>Triliche {String(number).padStart(2,"0")}</strong>{(["BAIXA","MEDIA","ALTA"] as const).filter(height=>validKeys.has(number+":"+height)).map(height=>{const occupied=occupiedKeys.has(number+":"+height);const active=chosen===number&&selectedLevel===height;return <button key={height} type="button" aria-pressed={active} aria-label={`Triliche ${number} ${level(height)}: ${occupied?"ocupado":uncertain?"conferir":"sem atribuição"}`} onClick={()=>{setSelectedBed(number);setSelectedLevel(height)}} className={[styles.seat,occupied?styles.seatBusy:uncertain?styles.seatUncertain:styles.seatFree,active?styles.seatActive:""].join(" ")}><strong>{level(height)}</strong><small>{occupied?"OCUPADO":uncertain?"CONFERIR":"SEM ATRIB."}</small></button>})}</div>})}
+          {Array.from({length:Math.min(bunkCount,100)},(_,index)=>{const number=index+1;return <div key={number} className={styles.bunk}><strong className={styles.bunkTitle}>Triliche {String(number).padStart(2,"0")}</strong>{(["ALTA","MEDIA","BAIXA"] as const).filter(height=>validKeys.has(number+":"+height)).map(height=>{const occupied=occupiedKeys.has(number+":"+height);const active=chosen===number&&selectedLevel===height;return <button key={height} type="button" aria-pressed={active} aria-label={`Triliche ${number} ${level(height)}: ${occupied?"ocupado":uncertain?"conferir":"sem atribuição"}`} onClick={()=>{setSelectedBed(number);setSelectedLevel(height)}} className={[styles.seat,occupied?styles.seatBusy:uncertain?styles.seatUncertain:styles.seatFree,active?styles.seatActive:""].join(" ")}><BedSingle size={19} strokeWidth={1.7}/><strong>{level(height)}</strong><small>{occupied?"Ocupado":uncertain?"Conferir":"Sem atrib."}</small></button>})}</div>})}
         </div>
         {bunkCount>100&&<p>Exibindo os primeiros 100 triliches.</p>}
         <div className={styles.cabinFoot}>Clique em uma altura do triliche para consultar a reserva.</div>
@@ -72,8 +73,8 @@ export default function SharedBedMap({rooms,events,from,to}:{rooms:Room[];events
         <div className={styles.detailNumber}>{String(chosen).padStart(2,"0")}</div>
         <h3>Triliche {chosen} · {level(selectedLevel)}</h3>
         <span className={assigned.length?styles.statusBusy:styles.statusFree}>{assigned.length?"Ocupada":uncertain?"Conferir disponibilidade":"Sem reserva atribuída"}</span>
-        {assigned.length?assigned.map(event=><div className={styles.booking} key={event.id}><span>{(event.guests||1)>1?"Titular do grupo":"Hóspede"}</span><strong>{event.guest||event.title}</strong>{(event.guests||1)>1&&<span>{event.guests} hóspedes na reserva</span>}<span>Altura</span><strong>{level(selectedLevel)}</strong><span>Período</span><strong>{datePart(event.start).split("-").reverse().join("/")} a {datePart(event.end).split("-").reverse().join("/")}</strong><Link className={styles.primary} href={"/admin/reservas/"+event.entityId}>Abrir reserva e editar cama →</Link></div>):<div className={styles.booking}><p>Não há reserva com esta cama atribuída na data selecionada.</p>{uncertain&&<p>Existem reservas sem cama ou bloqueios que exigem conferência.</p>}<Link href="/admin/reservas" className={styles.primary}>Consultar reservas →</Link></div>}
-        <p className={styles.hint}>Para atribuir ou trocar uma cama, abra a reserva, escolha o número e a altura e salve. O sistema valida conflitos no servidor.</p>
+        {assigned.length?assigned.map(event=><div className={styles.booking} key={event.id}><span>{(event.guests||1)>1?"Titular do grupo":"Hóspede"}</span><strong>{event.guest||event.title}</strong>{(event.guests||1)>1&&<span>{event.guests} hóspedes na reserva</span>}<span>Altura</span><strong>{level(selectedLevel)}</strong><span>Período</span><strong>{datePart(event.start).split("-").reverse().join("/")} a {datePart(event.end).split("-").reverse().join("/")}</strong><Link className={styles.primary} href={"/admin/reservas/"+event.entityId}>Abrir reserva <ArrowUpRight size={15}/></Link></div>):<div className={styles.booking}><p>Não há reserva com esta cama atribuída na data selecionada.</p>{uncertain&&<p>Existem reservas sem cama ou bloqueios que exigem conferência.</p>}<Link href="/admin/reservas" className={styles.primary}>Consultar reservas →</Link></div>}
+        <p className={styles.hint}>Para alterar leitos individuais ou coletivos, selecione a reserva no calendário e use Gerenciar leitos. O servidor valida toda a estadia antes de salvar.</p>
       </aside>
     </div>
   </section>;
