@@ -333,13 +333,18 @@ export async function updateConfirmedBookingPlacement(formData:FormData){
 
   await prisma.$transaction(async tx=>{
     await assertInventoryFree(tx,accommodationId,checkIn,checkOut,id,booking.guests);
-    const current=await tx.bookingLead.findUnique({where:{id},select:{bedAssignments:{select:{id:true}}}});
-    if(current?.bedAssignments.length)throw new Error("Reserva coletiva com leitos atribuídos: alteração de período ou quarto ainda não disponível.");
-    const sameRoom=booking.accommodationId===accommodationId;
-    if(sameRoom&&booking.bedNumber!==null){
-      if(!room.sharedRoom||booking.bedNumber>Math.ceil(room.bedCount/3)||!booking.bedLevel||!["BAIXA","MEDIA","ALTA"].includes(booking.bedLevel))throw new Error("Cama atribuída incompatível com a hospedagem.");
-      const conflict=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId,OR:[{bedNumber:booking.bedNumber,bedLevel:booking.bedLevel},{bedAssignments:{some:{bedNumber:booking.bedNumber,bedLevel:booking.bedLevel}}}],status:{in:["CONFIRMED","CHECKED_IN"]},checkIn:{lt:checkOut},checkOut:{gt:checkIn}},select:{id:true}});
-      if(conflict)throw new Error("A cama atribuída já está ocupada no novo período.");
+    const current=await tx.bookingLead.findUnique({where:{id},select:{accommodationId:true,status:true,guests:true,checkIn:true,checkOut:true,bedNumber:true,bedLevel:true,bedAssignments:{select:{bedNumber:true,bedLevel:true}}}});
+    if(!current||current.status!=="CONFIRMED"||current.accommodationId!==booking.accommodationId||current.guests!==booking.guests||current.checkIn?.getTime()!==booking.checkIn?.getTime()||current.checkOut?.getTime()!==booking.checkOut?.getTime())throw new Error("A reserva mudou. Atualize o calendário e tente novamente.");
+    const sameRoom=current.accommodationId===accommodationId;
+    if(current.bedAssignments.length&&!sameRoom)throw new Error("Para mudar o quarto de um grupo, primeiro é necessário reorganizar os leitos.");
+    if(sameRoom&&(current.bedAssignments.length||current.bedNumber!==null)){
+      if(!room.sharedRoom)throw new Error("Leitos atribuídos incompatíveis com a hospedagem.");
+      const keys=current.bedAssignments.length?current.bedAssignments.map(b=>b.bedNumber+":"+b.bedLevel):[current.bedNumber+":"+current.bedLevel];
+      const beds=parseBedKeys(keys,room.bedCount,current.bedAssignments.length?current.guests:1);
+      for(const bed of beds){
+        const conflict=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId,OR:[{bedNumber:bed.number,bedLevel:bed.level},{bedAssignments:{some:{bedNumber:bed.number,bedLevel:bed.level}}}],status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:checkOut},checkOut:{gt:checkIn}},select:{id:true}});
+        if(conflict)throw new Error("Um dos leitos atribuídos está ocupado no novo período.");
+      }
     }
 
     await tx.bookingLead.update({
