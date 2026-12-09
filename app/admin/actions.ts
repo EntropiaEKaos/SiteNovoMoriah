@@ -597,6 +597,33 @@ function parseRateRuleForm(formData:FormData){
  if(!Number.isSafeInteger(adjustmentValue)||!Number.isSafeInteger(extraGuestCents??0))throw new Error("Valor fora do limite.");
  return {accommodationId,name,adjustmentType,adjustmentValue,extraGuestCents,weekdaysMask,minOccupancyPct:minOcc==null?null:Math.round(minOcc),maxOccupancyPct:maxOcc==null?null:Math.round(maxOcc),daysBeforeMin:minDays==null?null:Math.round(minDays),daysBeforeMax:maxDays==null?null:Math.round(maxDays),startsAt,endsAt,priority:Math.round(priority)};
 }
+export async function createBulkRateRules(formData:FormData){
+ await requireAdmin();
+ const ids=[...new Set(formData.getAll("roomIds").map(String).filter(Boolean))];
+ if(ids.length<1||ids.length>50)throw new Error("Selecione entre 1 e 50 hospedagens.");
+ const parsed=new FormData();
+ for(const [key,value] of formData.entries())parsed.append(key,value);
+ parsed.set("accommodationId",ids[0]);
+ const data=parseRateRuleForm(parsed);
+ if(data.adjustmentType!=="FIXED_PRICE"||!data.startsAt||!data.endsAt)throw new Error("Informe diária fixa e período.");
+ if(data.adjustmentValue<1||data.adjustmentValue>100000000)throw new Error("Diária fora do limite técnico.");
+ if(data.endsAt.getTime()-data.startsAt.getTime()>366*86400000)throw new Error("Selecione um período de até 366 dias.");
+ await prisma.$transaction(async tx=>{
+   const rooms=await tx.accommodation.findMany({where:{id:{in:ids},active:true},select:{id:true,priceCents:true,sharedRoom:true}});
+   if(rooms.length!==ids.length)throw new Error("Uma hospedagem não está ativa.");
+   const unusual=rooms.some(room=>room.priceCents!=null&&room.priceCents>0&&(data.adjustmentValue>room.priceCents*3||data.adjustmentValue<room.priceCents/3));
+   if(unusual&&formData.get("confirmUnusual")!=="on")throw new Error("Preço muito diferente da tarifa base. Confirme a revisão antes de aplicar.");
+   if(data.extraGuestCents!=null&&rooms.some(room=>room.sharedRoom))throw new Error("Adicional por hóspede não se aplica a quartos compartilhados.");
+   // Atomic creation: reject overlapping equal-priority fixed-price rules instead of silently stacking them.
+   for(const room of rooms){
+     const existing=await tx.rateRule.findMany({where:{accommodationId:room.id,active:true,adjustmentType:"FIXED_PRICE",priority:data.priority,AND:[{OR:[{startsAt:null},{startsAt:{lte:data.endsAt}}]},{OR:[{endsAt:null},{endsAt:{gte:data.startsAt}}]}]},select:{weekdaysMask:true}});
+     if(existing.some(rule=>((rule.weekdaysMask??127)&(data.weekdaysMask??127))!==0))throw new Error("Já existe regra de mesma prioridade no período. Edite a regra existente.");
+   }
+   await tx.rateRule.createMany({data:ids.map(accommodationId=>({...data,accommodationId}))});
+ },{isolationLevel:"Serializable"});
+ revalidatePath("/admin/tarifas");revalidatePath("/admin/preco-dinamico");
+ return {ok:true,count:ids.length};
+}
 export async function createRateRule(formData:FormData){
  await requireAdmin();
  await prisma.rateRule.create({data:parseRateRuleForm(formData)});
