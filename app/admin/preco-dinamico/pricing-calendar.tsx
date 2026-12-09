@@ -1,7 +1,7 @@
 "use client";
 
 import {useMemo,useRef,useState} from "react";
-import {createRateRule,updateRateRule} from "../actions";
+import {createRateRule,updateRateRule,createBulkRateRules} from "../actions";
 
 type Room={id:string;name:string;priceCents:number|null};
 type Rule={id:string;accommodationId:string;name:string;adjustmentType:string;adjustmentValue:number;startsAt:string|null;endsAt:string|null;active:boolean;priority:number;extraGuestCents:number|null;weekdaysMask:number|null};
@@ -18,6 +18,12 @@ export default function PricingCalendar({rooms,rules}:{rooms:Room[];rules:Rule[]
  const [weekIndex,setWeekIndex]=useState(0);
  const [showBase,setShowBase]=useState(true);
  const [multiRoom,setMultiRoom]=useState(false);
+ const [bulk,setBulk]=useState(false);
+ const [bulkIds,setBulkIds]=useState<string[]>([]);
+ const [bulkSaving,setBulkSaving]=useState(false);
+ const [bulkFeedback,setBulkFeedback]=useState("");
+ const [confirmUnusual,setConfirmUnusual]=useState(false);
+
  const editorRef=useRef<HTMLFormElement|null>(null);
  const openRoomEditor=(id:string)=>{setRoomId(id);setEditingId("");setStart(null);setEnd(null);setPrice("");setName("Preço pelo calendário");setMultiRoom(false);requestAnimationFrame(()=>editorRef.current?.scrollIntoView({behavior:"smooth",block:"start"}));};
  const dragAnchor=useRef<string|null>(null);
@@ -46,10 +52,20 @@ export default function PricingCalendar({rooms,rules}:{rooms:Room[];rules:Rule[]
  const hoverDrag=(date:string)=>{if(!dragAnchor.current)return;setStart(date<dragAnchor.current?date:dragAnchor.current);setEnd(date>dragAnchor.current?date:dragAnchor.current)};
  const finishDrag=()=>{dragAnchor.current=null;setDragging(false)};
  const rangeEnd=end??start;
+ const targetRooms=rooms.filter(r=>bulk?bulkIds.includes(r.id):r.id===roomId);
+ const proposedCents=Math.round(Number(price)*100);
+ const unusualRooms=targetRooms.filter(r=>r.priceCents!=null&&r.priceCents>0&&proposedCents>0&&(proposedCents>r.priceCents*3||proposedCents<r.priceCents/3));
+ async function saveBulk(form:FormData){
+   if(bulkSaving)return;
+   setBulkSaving(true);setBulkFeedback("");
+   try{const result=await createBulkRateRules(form);setBulkFeedback(result.count+" hospedagem(ns) atualizada(s) com sucesso.");setConfirmUnusual(false);}
+   catch(error){setBulkFeedback(error instanceof Error?error.message:"Não foi possível aplicar as tarifas. Nenhuma alteração parcial foi solicitada.");}
+   finally{setBulkSaving(false);}
+ }
  const dateLabel=(d:string|null)=>d?dateFrom(d).toLocaleDateString("pt-BR",{timeZone:"UTC"}):"—";
  const selectedDays=useMemo(()=>{if(!start||!rangeEnd)return 0;let count=0;for(let timestamp=dateFrom(start).getTime();timestamp<=dateFrom(rangeEnd).getTime();timestamp+=86400000){if(weekdays.includes(new Date(timestamp).getUTCDay()))count++}return count},[start,rangeEnd,weekdays]);
  return <section className="adminSectionCard" style={{marginBottom:20}}>
-  <h2>Calendário de preços 2.0</h2>
+  <h2>Gestão de tarifas</h2>
   <p>Selecione uma hospedagem e arraste o mouse sobre as datas para escolher um período, ou use dois cliques. Informe a diária e salve. Os preços exibidos são referências antes de promoções.</p>
   <div className="adminFormGrid" style={{marginBottom:16}}>
    <label>Hospedagem<select value={roomId} onChange={e=>{setRoomId(e.target.value);setStart(null);setEnd(null)}}>{rooms.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select></label>
@@ -83,9 +99,11 @@ export default function PricingCalendar({rooms,rules}:{rooms:Room[];rules:Rule[]
   </div>
   <p style={{fontSize:12,marginTop:10}}>🟢 Verde: diária definida · ⬜ Branco: tarifa base · 🟨 Amarelo: período selecionado. Outras regras e promoções podem alterar a cotação real.</p>
   <div role="status" aria-live="polite" style={{display:"flex",flexWrap:"wrap",gap:14,alignItems:"center",padding:16,marginTop:18,borderRadius:14,background:"#f6f2e9",border:"1px solid #e5d6b9"}}><div><small style={{display:"block"}}>Período selecionado</small><strong>{start?dateLabel(start)+" → "+dateLabel(rangeEnd):"Selecione as datas"}</strong></div><div><small style={{display:"block"}}>Diárias afetadas</small><strong>{selectedDays}</strong></div><div><small style={{display:"block"}}>Novo valor por diária</small><strong>{Number(price)>0?money(Math.round(Number(price)*100)):"—"}</strong></div><div><small style={{display:"block"}}>Hospedagem</small><strong>{selectedRoom?.name??"—"}</strong></div></div>
-  <form ref={editorRef} action={editingId?updateRateRule:createRateRule} className="adminFormGrid" style={{marginTop:16,scrollMarginTop:100}}>
-   <label className="span2">Editar preço existente ou criar novo<select value={editingId} onChange={e=>selectRule(e.target.value)}><option value="">Nova regra de preço</option>{editable.map(r=><option key={r.id} value={r.id}>{r.name} — {r.startsAt?.slice(0,10)??"sem início"} a {r.endsAt?.slice(0,10)??"sem fim"}</option>)}</select></label>
-   {editingId&&<input type="hidden" name="id" value={editingId}/>}
+  <form ref={editorRef} action={bulk?saveBulk:editingId?updateRateRule:createRateRule} className="adminFormGrid" style={{marginTop:16,scrollMarginTop:100}}>
+   <label className="span2"><span style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" checked={bulk} onChange={e=>{setBulk(e.target.checked);setEditingId("");setBulkIds(roomId?[roomId]:[]);setBulkFeedback("");setConfirmUnusual(false);}}/> Aplicar nova tarifa a várias hospedagens</span></label>
+   {bulk&&<fieldset className="span2" style={{border:"1px solid #dbe4ea",borderRadius:8,padding:12}}><legend>Hospedagens afetadas ({bulkIds.length})</legend><button type="button" onClick={()=>{setBulkIds(rooms.map(r=>r.id));setConfirmUnusual(false)}}>Selecionar todas</button><button type="button" onClick={()=>{setBulkIds([]);setConfirmUnusual(false)}}>Limpar</button>{rooms.map(r=><label key={r.id} style={{display:"flex",gap:8,alignItems:"center",padding:5}}><input type="checkbox" name="roomIds" value={r.id} checked={bulkIds.includes(r.id)} onChange={e=>{setBulkIds(v=>e.target.checked?[...v,r.id]:v.filter(id=>id!==r.id));setConfirmUnusual(false)}}/>{r.name}</label>)}</fieldset>}
+   {!bulk&&<label className="span2">Editar preço existente ou criar novo<select value={editingId} onChange={e=>selectRule(e.target.value)}><option value="">Nova regra de preço</option>{editable.map(r=><option key={r.id} value={r.id}>{r.name} — {r.startsAt?.slice(0,10)??"sem início"} a {r.endsAt?.slice(0,10)??"sem fim"}</option>)}</select></label>}
+   {editingId&&!bulk&&<input type="hidden" name="id" value={editingId}/>}
    <input type="hidden" name="perGuest" value={perGuest?"on":"off"}/>
    <input type="hidden" name="accommodationId" value={roomId}/>
    <input type="hidden" name="adjustmentType" value="FIXED_PRICE"/>
@@ -93,12 +111,15 @@ export default function PricingCalendar({rooms,rules}:{rooms:Room[];rules:Rule[]
    <input type="hidden" name="startsAt" value={start??""}/>
    <input type="hidden" name="endsAt" value={rangeEnd??""}/>
    <label>Período escolhido<input readOnly value={start?dateLabel(start)+" até "+dateLabel(rangeEnd):"Selecione as datas no calendário"}/></label>
-   <label>Diária final (R$)<input name="adjustmentValue" type="number" step="0.01" min="0.01" required value={price} onChange={e=>setPrice(e.target.value)} placeholder="Ex.: 180.00"/></label>
+   <label>Diária final (R$)<input name="adjustmentValue" type="number" step="0.01" min="0.01" required value={price} onChange={e=>{setPrice(e.target.value);setConfirmUnusual(false)}} placeholder="Ex.: 180.00"/></label>
    <fieldset className="span2" style={{border:"1px solid #ddd",borderRadius:8,padding:12}}><legend>Dias da semana que receberão o novo preço</legend><div style={{display:"flex",flexWrap:"wrap",gap:12}}>{weekDays.map((label,i)=><label key={i} style={{display:"flex",alignItems:"center",gap:5}}><input type="checkbox" name="weekdays" value={i} checked={weekdays.includes(i)} onChange={e=>setWeekdays(current=>e.target.checked?[...current,i]:current.filter(v=>v!==i))}/>{label}</label>)}</div><small>Selecione um ou mais dias. A regra se repetirá semanalmente somente no período escolhido.</small></fieldset>
    <label className="span2">Adicional por hóspede (opcional)<span style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" checked={perGuest} onChange={e=>setPerGuest(e.target.checked)}/> Cobrar por hóspede extra em quarto privativo</span></label>
    {perGuest&&<label className="span2">Valor por hóspede extra / noite (R$)<input name="extraGuestAmount" type="number" step="0.01" min="0" required value={guestAmount} onChange={e=>setGuestAmount(e.target.value)} placeholder="Ex.: 30.00"/></label>}
    <label className="span2">Nome da regra<input name="name" required value={name} onChange={e=>setName(e.target.value)}/></label>
-   <button className="span2" disabled={!roomId||!start||!price||Number(price)<=0||selectedDays===0}>{editingId?"Salvar alterações da regra":"Salvar preço nas datas selecionadas"}</button>
+   {bulk&&<div className="span2 adminPageNote">Alteração em lote: {bulkIds.length} hospedagem(ns) × {selectedDays} diária(s). Regras com mesma prioridade e período conflitante serão rejeitadas.</div>}
+   {bulk&&unusualRooms.length>0&&<label className="span2"><strong>Revisar tarifa atípica: {unusualRooms.map(r=>r.name).join(", ")}</strong><span style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" name="confirmUnusual" checked={confirmUnusual} onChange={e=>setConfirmUnusual(e.target.checked)}/> Conferi os valores e desejo aplicar.</span></label>}
+   {bulkFeedback&&bulk&&<p className="span2" role="status" aria-live="polite">{bulkFeedback}</p>}
+   <button className="span2" disabled={!roomId||!start||!price||Number(price)<=0||selectedDays===0||bulkSaving||(bulk&&(bulkIds.length===0||(unusualRooms.length>0&&!confirmUnusual)))}>{bulkSaving?"Validando tarifas…":bulk?"Aplicar tarifa em lote":editingId?"Salvar alterações da regra":"Salvar preço nas datas selecionadas"}</button>
   </form>
  </section>;
 }
