@@ -167,6 +167,10 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
 
   const rangeStart=days[0]||today;
   const rangeEnd=useMemo(()=>new Date((days.at(-1)||today).getTime()+DAY),[days,today]);
+  const [mobileView,setMobileView]=useState<"agenda"|"map">("agenda");
+  const [agendaDate,setAgendaDate]=useState(initialDate);
+  const agendaDay=agendaDate>=dayKey(rangeStart)&&agendaDate<dayKey(rangeEnd)?agendaDate:dayKey(rangeStart);
+  const agendaLast=dayKey(new Date(rangeEnd.getTime()-DAY));
   const q=search.trim().toLowerCase();
 
   const visibleRooms=useMemo(
@@ -418,7 +422,32 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
 
     {moveError&&<div className="adminPageNote" role="alert" aria-live="assertive">{moveError} <button type="button" onClick={()=>setMoveError("")}>Dispensar</button></div>}
     {isPending&&<p role="status">Atualizando calendário…</p>}
-    <div className="reservationMapScroll" aria-busy={isPending} role="region" aria-label="Mapa de reservas por hospedagem e data" tabIndex={0}>
+    <div className="mobileAgendaSwitch" role="group" aria-label="Visualização mobile">
+      <button type="button" aria-pressed={mobileView==="agenda"} onClick={()=>setMobileView("agenda")}>Agenda diária</button>
+      <button type="button" aria-pressed={mobileView==="map"} onClick={()=>setMobileView("map")}>Mapa de reservas</button>
+    </div>
+    {mobileView==="agenda"&&<section className="mobileAgenda" aria-label="Agenda diária de hospedagens">
+      <div className="mobileAgendaDate"><button type="button" disabled={agendaDay<=dayKey(rangeStart)||isPending} aria-label="Dia anterior" onClick={()=>setAgendaDate(dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()-DAY)))}>‹</button><label>Data da agenda<input type="date" aria-label="Data da agenda" value={agendaDay} min={dayKey(rangeStart)} max={agendaLast} onChange={e=>{if(e.target.value>=dayKey(rangeStart)&&e.target.value<=agendaLast)setAgendaDate(e.target.value);}}/></label><button type="button" disabled={agendaDay>=agendaLast||isPending} aria-label="Próximo dia" onClick={()=>setAgendaDate(dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()+DAY)))}>›</button></div>
+      <p className="mobileAgendaHint">Toque em uma reserva para abrir os detalhes. A disponibilidade final é validada pelo servidor.</p>
+      {visibleRooms.length===0&&<p>Nenhuma hospedagem corresponde ao filtro.</p>}
+      {visibleRooms.map(room=>{
+        const all=events.filter(e=>e.roomId===room.id&&e.start.slice(0,10)<=agendaDay&&e.end.slice(0,10)>agendaDay);
+        const rows=visibleEvents.filter(e=>e.roomId===room.id&&e.start.slice(0,10)<=agendaDay&&e.end.slice(0,10)>agendaDay);
+        const blocked=all.some(e=>e.kind!=="BOOKING");
+        const used=all.filter(e=>e.kind==="BOOKING").reduce((sum,e)=>sum+Math.max(1,e.guests||1),0);
+        const pending=room.sharedRoom&&all.some(e=>e.kind==="BOOKING"&&eventBeds(e).length<Math.max(1,e.guests||1));
+        const free=room.sharedRoom?Math.max(0,room.bedCount-used):all.length===0?1:0;
+        const available=!blocked&&free>0;
+        const label=blocked?"Bloqueio / conferir":room.sharedRoom?(pending?"Leitos a conferir":free+" leito(s) sem reserva"):(available?"Sem reserva":"Ocupado");
+        return <article className="mobileAgendaRoom" key={room.id}>
+          <div className="mobileAgendaRoomHead"><div><strong>{room.name}</strong><small>{room.sharedRoom?room.bedCount+" leitos":"Quarto privativo"}</small></div><span className={"mobileAgendaState "+(blocked||pending?"isWarning":available?"isFree":"isBusy")}>{label}</span></div>
+          {rows.map(e=><button type="button" key={e.id} className={"mobileAgendaEvent "+eventClass(e)} disabled={isPending} onClick={()=>{setDraft(null);setSelected(e);}}><span><strong>{e.title}</strong><small>{e.kind==="BOOKING"?(e.start.slice(0,10)===agendaDay?"Chegada · ":e.status==="CHECKED_IN"?"Hospedado · ":"Confirmada · ")+(e.guests||1)+" hóspede(s)":e.kind==="CHANNEL"?"Canal externo":e.kind==="HOLD"?"Bloqueio temporário":"Bloqueio manual"}</small></span><b aria-hidden="true">›</b></button>)}
+          {q&&all.length>rows.length&&<small>Há movimentações ocultas pela busca.</small>}
+          {available&&<button type="button" className="mobileAgendaNew" disabled={isPending} onClick={()=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");setDraft({mode:"BOOKING",roomId:room.id,checkIn:agendaDay,checkOut:dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()+DAY))});}}>+ Nova reserva</button>}
+        </article>;
+      })}
+    </section>}
+    <div className={"reservationMapScroll "+(mobileView==="agenda"?"hideMapOnMobile":"")} aria-busy={isPending} role="region" aria-label="Mapa de reservas por hospedagem e data" tabIndex={0}>
       <div className="reservationMapHeader" style={{gridTemplateColumns:gridTemplate}}>
         <div className="reservationMapRoomHeader">HOSPEDAGEM</div>
         {days.map(day=><div className={"reservationMapDayHead"+(dayKey(day)===dayKey(today)?" isToday":"")+(hoveredDay===dayKey(day)?" isHoveredDay":"")} key={dayKey(day)}>
