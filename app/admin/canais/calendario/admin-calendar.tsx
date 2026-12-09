@@ -47,6 +47,7 @@ type Draft={
   roomId:string;
   checkIn:string;
   checkOut:string;
+  preferredBed?:string;
 }|null;
 
 const DAY=86400000;
@@ -80,8 +81,9 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   const [draftOut,setDraftOut]=useState("");
   const [draftGuests,setDraftGuests]=useState(1);
   const [draftBed,setDraftBed]=useState("");
+  const [expandedHostels,setExpandedHostels]=useState<string[]>([]);
   useEffect(()=>{
-    if(draft){setDraftRoom(draft.roomId);setDraftIn(draft.checkIn);setDraftOut(draft.checkOut);setDraftGuests(1);setDraftBed("");}
+    if(draft){setDraftRoom(draft.roomId);setDraftIn(draft.checkIn);setDraftOut(draft.checkOut);setDraftGuests(1);setDraftBed(draft.preferredBed||"");}
   },[draft]);
   const [draftMode,setDraftMode]=useState<"BOOKING"|"BLOCK">("BOOKING");
   const [dragging,setDragging]=useState<Event|null>(null);
@@ -387,8 +389,8 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         }
         const laneCount=Math.max(2,laneEnds.length);
 
-        return <div className="reservationMapRow frontDeskLanes" style={{gridTemplateColumns:gridTemplate,gridTemplateRows:"repeat("+laneCount+",minmax(30px,auto))"}} key={room.id}>
-          <div className="reservationMapRoom" style={{gridRow:"1 / "+(laneCount+1),gridColumn:1}}><small>{room.roomNumber||"UNIDADE"}</small><strong>{room.name}</strong><span>até {room.capacity} hóspede(s)</span>{room.sharedRoom&&<button type="button" className="adminSecondaryAction" style={{marginTop:8,padding:"6px 9px",fontSize:11}} onClick={()=>{setDraftMode("BOOKING");setSelected(null);setMoveError("");setBookingError("");setDraft({mode:"BOOKING",roomId:room.id,checkIn:dayKey(rangeStart),checkOut:dayKey(new Date(rangeStart.getTime()+DAY))});}}>+ Nova reserva no hostel</button>}</div>
+        return <div key={room.id} className="frontDeskRoomGroup"><div className="reservationMapRow frontDeskLanes" style={{gridTemplateColumns:gridTemplate,gridTemplateRows:"repeat("+laneCount+",minmax(30px,auto))"}}>
+          <div className="reservationMapRoom" style={{gridRow:"1 / "+(laneCount+1),gridColumn:1}}><small>{room.roomNumber||"UNIDADE"}</small><strong>{room.name}</strong><span>até {room.capacity} hóspede(s)</span>{room.sharedRoom&&<button type="button" className="adminSecondaryAction" aria-expanded={expandedHostels.includes(room.id)} onClick={()=>setExpandedHostels(old=>old.includes(room.id)?old.filter(id=>id!==room.id):[...old,room.id])}>{expandedHostels.includes(room.id)?"Recolher camas":"Ver "+room.bedCount+" camas"}</button>}{room.sharedRoom&&<button type="button" className="adminSecondaryAction" style={{marginTop:8,padding:"6px 9px",fontSize:11}} onClick={()=>{setDraftMode("BOOKING");setSelected(null);setMoveError("");setBookingError("");setDraft({mode:"BOOKING",roomId:room.id,checkIn:dayKey(rangeStart),checkOut:dayKey(new Date(rangeStart.getTime()+DAY))});}}>+ Nova reserva no hostel</button>}</div>
 
           {days.map((day,dayIndex)=>{
             const isOccupied=occupied(room.id,day);
@@ -443,6 +445,26 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
               <b>{event.guest||event.title}</b>{event.bedNumber&&<small>Cama {event.bedNumber} • {event.bedLevel==="BAIXA"?"Baixa":event.bedLevel==="MEDIA"?"Média":"Alta"}</small>}<small>{event.kind==="BOOKING"?event.status:event.source}</small>
             </button>;
           })}
+        </div>
+        {room.sharedRoom&&expandedHostels.includes(room.id)&&<section className="hostelTimeline" aria-label={"Ocupação por cama: "+room.name}>
+          <p>Leitos físicos por noite. Reservas sem atribuição, holds e bloqueios exigem conferência.</p>
+          {Array.from({length:room.bedCount},(_,index)=>{
+            const number=Math.floor(index/3)+1,level=["BAIXA","MEDIA","ALTA"][index%3];
+            const label=String(number).padStart(2,"0")+" · "+["Baixa","Média","Alta"][index%3];
+            return <div key={number+":"+level} className="hostelTimelineRow" style={{gridTemplateColumns:gridTemplate}}>
+              <strong>{label}</strong>
+              {days.map(day=>{
+                const date=dayKey(day);
+                const entries=events.filter(e=>e.roomId===room.id&&e.start.slice(0,10)<=date&&e.end.slice(0,10)>date);
+                const assigned=entries.filter(e=>e.kind==="BOOKING"&&e.bedNumber===number&&e.bedLevel===level);
+                const pending=entries.some(e=>e.kind!=="BOOKING"||!e.bedNumber||!e.bedLevel||e.bedNumber>Math.ceil(room.bedCount/3)||(e.guests||1)>1);
+                const full=entries.reduce((sum,e)=>sum+(e.kind==="BOOKING"?Math.max(1,e.guests||1):0),0)>=room.bedCount;
+                const uncertain=pending||full;
+                return <button type="button" key={date} className={"hostelTimelineCell "+(assigned.length?"hostelTaken":uncertain?"hostelReview":"hostelOpen")} aria-label={label+", "+dateLabel(day)+": "+(assigned.length>1?"Conflito de atribuição":assigned.length?"Ocupado":uncertain?"Conferir":"Sem atribuição")} title={assigned.map(e=>e.guest||e.title).join(" / ")|| (uncertain?"Conferir disponibilidade":"Sem atribuição")} onClick={()=>{if(assigned.length===1){setDraft(null);setSelected(assigned[0]);setEditError("");}else if(assigned.length>1){setMoveError("Há mais de uma reserva atribuída ao mesmo leito. Confira as reservas.");}else if(uncertain){setMoveError("Confira reservas sem atribuição, lotação ou bloqueios antes de escolher este leito.");}else{setDraftMode("BOOKING");setSelected(null);setBookingError("");setDraft({mode:"BOOKING",roomId:room.id,checkIn:date,checkOut:dayKey(new Date(day.getTime()+DAY)),preferredBed:number+":"+level});}}}>{assigned.length>1?"Conflito":assigned.length?"Ocup.":uncertain?"Conferir":"—"}</button>;
+              })}
+            </div>;
+          })}
+        </section>}
         </div>;
       })}
     </div>
