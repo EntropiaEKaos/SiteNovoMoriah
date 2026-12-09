@@ -34,9 +34,10 @@ export async function updateBookingProfile(formData:FormData){
   await prisma.$transaction(async tx=>{
     const booking=await tx.bookingLead.findUnique({
       where:{id},
-      select:{accommodationId:true,checkIn:true,checkOut:true,status:true,guests:true}
+      select:{accommodationId:true,checkIn:true,checkOut:true,status:true,guests:true,bedAssignments:{select:{id:true}}}
     });
     if(!booking)throw new Error("Reserva não encontrada.");
+    if(booking.bedAssignments.length&&(guests!==booking.guests||bedNumber!==null))throw new Error("Reserva coletiva: preserve a quantidade de hóspedes e os leitos atribuídos.");
     if(bedNumber!==null){
       if(!booking.accommodationId)throw new Error("Selecione uma hospedagem antes de atribuir cama.");
       const room=await tx.accommodation.findUnique({where:{id:booking.accommodationId},select:{sharedRoom:true,bedCount:true}});
@@ -44,7 +45,7 @@ export async function updateBookingProfile(formData:FormData){
       if(bedNumber>Math.ceil(room.bedCount/3))throw new Error("Número de triliche acima da quantidade cadastrada no quarto.");
       if(!booking.checkIn||!booking.checkOut)throw new Error("Informe as datas antes de atribuir cama.");
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${booking.accommodationId}))`;
-      const occupied=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId:booking.accommodationId,bedNumber,bedLevel,status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}},select:{id:true}});
+      const occupied=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId:booking.accommodationId,OR:[{bedNumber,bedLevel},{bedAssignments:{some:{bedNumber,bedLevel}}}],status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}},select:{id:true}});
       if(occupied)throw new Error("Essa cama já está atribuída a outra reserva no período.");
     }
 
