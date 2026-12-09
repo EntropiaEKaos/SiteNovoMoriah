@@ -32,19 +32,23 @@ export async function updateBookingProfile(formData:FormData){
   if((bedNumber===null)!==(!bedLevel))throw new Error("Informe o número e a altura da cama juntos.");
 
   await prisma.$transaction(async tx=>{
+    const initial=await tx.bookingLead.findUnique({where:{id},select:{accommodationId:true}});
+    if(!initial)throw new Error("Reserva não encontrada.");
+    if(initial.accommodationId)await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${initial.accommodationId}))`;
     const booking=await tx.bookingLead.findUnique({
       where:{id},
-      select:{accommodationId:true,checkIn:true,checkOut:true,status:true,guests:true,bedAssignments:{select:{id:true}}}
+      select:{accommodationId:true,checkIn:true,checkOut:true,status:true,guests:true,bedNumber:true,bedLevel:true,bedAssignments:{select:{id:true}}}
     });
-    if(!booking)throw new Error("Reserva não encontrada.");
+    if(!booking||booking.accommodationId!==initial.accommodationId)throw new Error("A reserva mudou. Atualize a ficha e tente novamente.");
+    if(formData.has("expectedBedNumber")&&(String(formData.get("expectedBedNumber"))!==String(booking.bedNumber??"")||String(formData.get("expectedBedLevel")||"")!==String(booking.bedLevel??"")))throw new Error("Os leitos da reserva mudaram. Atualize a ficha e tente novamente.");
+    if(bedNumber!==null&&guests!==1)throw new Error("Para grupos, gerencie os leitos pelo calendário.");
     if(booking.bedAssignments.length&&(guests!==booking.guests||bedNumber!==null))throw new Error("Reserva coletiva: preserve a quantidade de hóspedes e os leitos atribuídos.");
     if(bedNumber!==null){
       if(!booking.accommodationId)throw new Error("Selecione uma hospedagem antes de atribuir cama.");
       const room=await tx.accommodation.findUnique({where:{id:booking.accommodationId},select:{sharedRoom:true,bedCount:true}});
       if(!room?.sharedRoom)throw new Error("Atribuição de cama é exclusiva de quarto compartilhado.");
-      if(bedNumber>Math.ceil(room.bedCount/3))throw new Error("Número de triliche acima da quantidade cadastrada no quarto.");
+      if((bedNumber-1)*3+["BAIXA","MEDIA","ALTA"].indexOf(bedLevel)+1>room.bedCount)throw new Error("Leito fora da capacidade cadastrada no quarto.");
       if(!booking.checkIn||!booking.checkOut)throw new Error("Informe as datas antes de atribuir cama.");
-      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${booking.accommodationId}))`;
       const occupied=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId:booking.accommodationId,OR:[{bedNumber,bedLevel},{bedAssignments:{some:{bedNumber,bedLevel}}}],status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}},select:{id:true}});
       if(occupied)throw new Error("Essa cama já está atribuída a outra reserva no período.");
     }
@@ -52,8 +56,6 @@ export async function updateBookingProfile(formData:FormData){
     if(guests!==booking.guests&&booking.accommodationId&&
       (booking.status==="CONFIRMED"||booking.status==="CHECKED_IN")){
       const accommodationId=booking.accommodationId;
-      // Serialize guest-count edits with calendar bookings and inventory holds.
-      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${accommodationId}))`;
       const room=await tx.accommodation.findUnique({
         where:{id:accommodationId},
         select:{sharedRoom:true,bedCount:true,capacity:true}
