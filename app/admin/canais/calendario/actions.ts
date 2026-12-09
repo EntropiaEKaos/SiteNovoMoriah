@@ -6,6 +6,7 @@ import {requireAdmin} from "../../../../lib/admin-auth";
 import {prisma} from "../../../../lib/prisma";
 import {quoteAccommodation} from "../../../../lib/rate-engine";
 import {syncAccommodationChannels} from "../../../../lib/channel-sync";
+import {parseBedKeys} from "../../../../lib/hostel-beds";
 import {hasUnitCapacity} from "../../../../lib/shared-inventory";
 import {pmsBookingAction,setBookingStatus} from "../../actions";
 
@@ -169,16 +170,18 @@ async function createMapBookingInternal(formData:FormData){
 
   await prisma.$transaction(async tx=>{
     await assertInventoryFree(tx,accommodationId,checkIn,checkOut,undefined,guests);
-    const bedNumberRaw=String(formData.get("bedNumber")||"");
-    const bedLevelRaw=String(formData.get("bedLevel")||"");
-    const bedNumber=bedNumberRaw?Number(bedNumberRaw):null;
-    const bedLevel=bedLevelRaw||null;
-    if(bedNumber!==null||bedLevel!==null){
-      if(!room.sharedRoom||guests!==1||bedNumber===null||!Number.isInteger(bedNumber)||bedNumber<1||!bedLevel||!["BAIXA","MEDIA","ALTA"].includes(bedLevel)||((bedNumber-1)*3+["BAIXA","MEDIA","ALTA"].indexOf(bedLevel)+1)>room.bedCount)throw new Error("Selecione um leito válido para um hóspede.");
-      const conflict=await tx.bookingLead.findFirst({where:{accommodationId,bedNumber,bedLevel,status:{in:["CONFIRMED","CHECKED_IN"]},checkIn:{lt:checkOut},checkOut:{gt:checkIn}},select:{id:true}});
+    const keys=formData.getAll("bedKeys").map(String);
+    const legacyNumber=String(formData.get("bedNumber")||"");
+    const legacyLevel=String(formData.get("bedLevel")||"");
+    if(!keys.length&&(legacyNumber||legacyLevel))keys.push(legacyNumber+":"+legacyLevel);
+    if(keys.length&&!room.sharedRoom)throw new Error("Selecione leitos somente no hostel.");
+    const beds=keys.length?parseBedKeys(keys,room.bedCount,guests):[];
+    for(const bed of beds){
+      const conflict=await tx.bookingLead.findFirst({where:{accommodationId,status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:checkOut},checkOut:{gt:checkIn},OR:[{bedNumber:bed.number,bedLevel:bed.level},{bedAssignments:{some:{bedNumber:bed.number,bedLevel:bed.level}}}]},select:{id:true}});
       if(conflict)throw new Error("Este leito já está ocupado no período.");
     }
-
+    const bedNumber=beds.length===1?beds[0].number:null;
+    const bedLevel=beds.length===1?beds[0].level:null;
 
     let guest=await tx.guest.findFirst({
       where:{name,phone},
@@ -205,6 +208,7 @@ async function createMapBookingInternal(formData:FormData){
         status:"CONFIRMED",
         source:"ADMIN_MAP",
         bedNumber,bedLevel,
+        ...(beds.length>1?{bedAssignments:{create:beds.map(bed=>({bedNumber:bed.number,bedLevel:bed.level}))}}:{}),
         internalNotes,
         quotedTotalCents:quote.totalCents,
         quotedCurrency:quote.currency,
@@ -251,7 +255,7 @@ export async function createMapBooking(formData:FormData):Promise<{ok:boolean;me
       "Não há tarifa vendável para o período.",
       "O período conflita com reserva, canal, hold ou bloqueio manual.",
       "Não há camas suficientes disponíveis para este período.",
-      "Selecione um leito válido para um hóspede.","Este leito já está ocupado no período."
+      "Selecione um leito válido para um hóspede.","Este leito já está ocupado no período.","Selecione exatamente uma cama por hóspede, sem duplicidades.","Leito fora da capacidade cadastrada.","Selecione leitos somente no hostel."
     ];
     return {ok:false,message:known.includes(message)?message:"Erro interno ao salvar a reserva. Consulte os logs do servidor."};
   }
@@ -273,7 +277,7 @@ export async function changeCalendarBed(formData:FormData):Promise<{ok:boolean;m
       if(!booking||booking.accommodationId!==roomId||!["CONFIRMED","CHECKED_IN"].includes(booking.status)||!booking.checkIn||!booking.checkOut||!booking.accommodation?.active||!booking.accommodation.sharedRoom||booking.guests!==1)throw new Error("Somente reservas individuais ativas do hostel podem trocar de cama.");
       if((number-1)*3+["BAIXA","MEDIA","ALTA"].indexOf(level)+1>booking.accommodation.bedCount)throw new Error("Leito fora da capacidade cadastrada.");
       if(booking.bedNumber===number&&booking.bedLevel===level)return;
-      const conflict=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId:roomId,bedNumber:number,bedLevel:level,status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}},select:{id:true}});
+      const conflict=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId:roomId,OR:[{bedNumber:number,bedLevel:level},{bedAssignments:{some:{bedNumber:number,bedLevel:level}}}],status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}},select:{id:true}});
       if(conflict)throw new Error("Este leito já está ocupado no período.");
       const changed=await tx.bookingLead.updateMany({where:{id,accommodationId:roomId,status:booking.status,guests:1,checkIn:booking.checkIn,checkOut:booking.checkOut,bedNumber:booking.bedNumber,bedLevel:booking.bedLevel},data:{bedNumber:number,bedLevel:level}});
       if(changed.count!==1)throw new Error("A reserva mudou. Atualize o calendário e tente novamente.");
@@ -326,10 +330,12 @@ export async function updateConfirmedBookingPlacement(formData:FormData){
 
   await prisma.$transaction(async tx=>{
     await assertInventoryFree(tx,accommodationId,checkIn,checkOut,id,booking.guests);
+    const current=await tx.bookingLead.findUnique({where:{id},select:{bedAssignments:{select:{id:true}}}});
+    if(current?.bedAssignments.length)throw new Error("Reserva coletiva com leitos atribuídos: alteração de período ou quarto ainda não disponível.");
     const sameRoom=booking.accommodationId===accommodationId;
     if(sameRoom&&booking.bedNumber!==null){
       if(!room.sharedRoom||booking.bedNumber>room.bedCount)throw new Error("Cama atribuída incompatível com a hospedagem.");
-      const conflict=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId,bedNumber:booking.bedNumber,bedLevel:booking.bedLevel,status:{in:["CONFIRMED","CHECKED_IN"]},checkIn:{lt:checkOut},checkOut:{gt:checkIn}},select:{id:true}});
+      const conflict=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId,OR:[{bedNumber:booking.bedNumber,bedLevel:booking.bedLevel},{bedAssignments:{some:{bedNumber:booking.bedNumber,bedLevel:booking.bedLevel}}}],status:{in:["CONFIRMED","CHECKED_IN"]},checkIn:{lt:checkOut},checkOut:{gt:checkIn}},select:{id:true}});
       if(conflict)throw new Error("A cama atribuída já está ocupada no novo período.");
     }
 
