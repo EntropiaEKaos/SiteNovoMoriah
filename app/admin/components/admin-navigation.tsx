@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import {useState} from "react";
 import {usePathname} from "next/navigation";
 import {
   BarChart3,
@@ -35,12 +36,12 @@ const sections=[
   {
     label:"OPERAÇÃO",
     items:[
-      ["Visão geral","/admin",LayoutDashboard],
+      ["Hoje","/admin",LayoutDashboard],
+      ["Calendário","/admin/canais/calendario",CalendarDays],
       ["Reservas","/admin/reservas",CalendarDays],
       ["Hóspedes","/admin/hospedes",Users],
       ["Cargos de colaboradores","/admin/colaboradores/cargos",Briefcase],
-      ["PMS / Front Desk","/admin/pms",BedDouble],
-      ["Calendário 5.0 / Widget","/admin/canais/calendario",CalendarDays],
+      ["Recepção / Front Desk","/admin/pms",BedDouble],
       ["Locações","/admin/locacoes",Bike],
       ["Hospedagens","/admin/hospedagens",BedDouble],
       ["Canais","/admin/canais",Plug]
@@ -52,7 +53,7 @@ const sections=[
       ["Tarifas","/admin/tarifas",WalletCards],
       ["Preço dinâmico","/admin/preco-dinamico",Gauge],
       ["Promoções","/admin/promocoes",Megaphone],
-      ["Financeiro / Relatórios","/admin/relatorios",BarChart3],
+      ["Financeiro e relatórios","/admin/relatorios",BarChart3],
       ["Roleta da sorte","/admin/roleta",Gift]
     ]
   },
@@ -103,13 +104,15 @@ function active(pathname:string,href:string){
 
 export default function AdminNavigation({superAdmin}:{superAdmin:boolean}){
   const pathname=usePathname();
+  const [expanded,setExpanded]=useState<Record<string,boolean>>({});
   return <nav className="adminNav" aria-label="Navegação administrativa">
-    {sections.map(section=><div className="adminNavSection" key={section.label}>
-      <div className="adminNavLabel">{section.label}</div>
-      <div className="adminNavItems">
+    {sections.map(section=>{const open=expanded[section.label]??(section.label==="OPERAÇÃO"||section.items.some(([,href])=>active(pathname,href)));return <div className="adminNavSection" key={section.label}>
+      <button type="button" className="adminNavLabel adminNavSectionToggle" aria-expanded={open} onClick={()=>setExpanded(prev=>({...prev,[section.label]:!open}))}>{section.label}<span aria-hidden="true">{open?"−":"+"}</span></button>
+      <div className="adminNavItems" hidden={!open}>
         {section.items.map(([label,href,Icon])=><Link
           key={href}
           href={href}
+          prefetch={false}
           className={"adminNavLink"+(active(pathname,href)?" isActive":"")}
           aria-current={active(pathname,href)?"page":undefined}
         >
@@ -118,7 +121,7 @@ export default function AdminNavigation({superAdmin}:{superAdmin:boolean}){
           <b>↗</b>
         </Link>)}
       </div>
-    </div>)}
+    </div>})}
     {superAdmin&&<div className="adminNavSection adminNavSuperSection">
       <div className="adminNavLabel">ACESSO</div>
       <Link href="/admin/usuarios" className={"adminNavLink adminSuper"+(active(pathname,"/admin/usuarios")?" isActive":"")}>
