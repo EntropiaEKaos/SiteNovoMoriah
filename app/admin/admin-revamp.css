@@ -343,3 +343,32 @@
 .adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip strong{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
 @media(max-width:760px){.adminRevamp .premiumInventoryComparison{grid-template-columns:1fr;gap:10px}.adminRevamp .premiumInventoryCard{padding:16px}.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip>div{min-width:0;padding:12px}.adminRevamp .premiumReception .adminPageHeroActions a{min-height:44px}.adminRevamp .premiumFinance .adminMetricStrip strong{font-size:clamp(14px,4vw,20px)!important}}
 @media(prefers-reduced-motion:reduce){.adminRevamp .premiumInventoryTrack>span{transition:none}}
+
+/* Mobile-first daily agenda, retaining the desktop reservation timeline. */
+.mobileAgendaSwitch,.mobileAgenda{display:none}
+@media(max-width:760px){
+.adminRevamp .mobileAgendaSwitch{display:flex;gap:6px;margin:12px;padding:4px;background:#e8eff2;border-radius:10px}
+.adminRevamp .mobileAgendaSwitch button{flex:1;border:0;border-radius:7px;min-height:44px;background:transparent;color:#405d6a;font-weight:750}
+.adminRevamp .mobileAgendaSwitch button[aria-pressed=true]{background:#fff;color:#147d73;box-shadow:0 1px 4px #102c3617}
+.adminRevamp .reservationMapScroll.hideMapOnMobile{display:none}
+.adminRevamp .mobileAgenda{display:grid;gap:10px;padding:0 12px 14px}
+.adminRevamp .mobileAgendaDate{display:flex;align-items:end;gap:8px}
+.adminRevamp .mobileAgendaDate label{display:grid;gap:5px;font-size:12px;font-weight:700;flex:1;min-width:0;color:#405d6a}
+.adminRevamp .mobileAgendaDate input,.adminRevamp .mobileAgendaDate button{border:1px solid #cbdce0;border-radius:8px;min-height:44px;background:#fff;color:#17323e;font-size:16px;padding:8px;box-sizing:border-box;min-width:0}
+.adminRevamp .mobileAgendaDate button{min-width:44px;font-size:24px;line-height:1}
+.adminRevamp .mobileAgendaDate button:disabled{opacity:.4}
+.adminRevamp .mobileAgendaHint{color:#637784;font-size:12px;margin:0;line-height:1.5}
+.adminRevamp .mobileAgendaRoom{display:grid;gap:8px;background:#fff;border:1px solid #dce6ea;padding:12px;border-radius:12px;min-width:0}
+.adminRevamp .mobileAgendaRoomHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;color:#17323e}
+.adminRevamp .mobileAgendaRoomHead>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.adminRevamp .mobileAgendaRoomHead small{font-size:11px;color:#637784}
+.adminRevamp .mobileAgendaState{font-size:10px;font-weight:750;padding:5px 7px;border-radius:7px;max-width:48%;text-align:center}
+.adminRevamp .mobileAgendaState.isFree{background:#e3f2ea;color:#176346}
+.adminRevamp .mobileAgendaState.isBusy{background:#f7dfe0;color:#872e3b}
+.adminRevamp .mobileAgendaState.isWarning{background:#fff0cf;color:#765218}
+.adminRevamp .mobileAgendaEvent{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;min-height:48px;padding:10px;border:1px solid #dce6ea;border-left:4px solid #147d73;border-radius:7px;background:#f1f8f5;color:#17323e}
+.adminRevamp .mobileAgendaEvent>span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.adminRevamp .mobileAgendaEvent small{font-size:11px;color:#405d6a}
+.adminRevamp .mobileAgendaEvent.isChannel,.adminRevamp .mobileAgendaEvent.isHold,.adminRevamp .mobileAgendaEvent.isManual{border-left-color:#b68b31;background:#fff8e8}
+.adminRevamp .mobileAgendaNew{min-height:44px;border:1px solid #b9dacb;border-radius:8px;color:#176346;background:#eaf6ef;font-weight:750}
+}
