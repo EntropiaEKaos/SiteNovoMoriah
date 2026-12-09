@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {prisma} from "../../../../lib/prisma";
 import {requireAdmin} from "../../../../lib/admin-auth";
 import AdminCalendar from "./admin-calendar";
@@ -11,22 +12,26 @@ import WidgetEmbedCode from "./widget-embed-code";
 
 export const dynamic="force-dynamic";
 
-export default async function Page({searchParams}:{searchParams:Promise<{focus?:string}>}){
+export default async function Page({searchParams}:{searchParams:Promise<{focus?:string;date?:string;view?:string}>}){
   await requireAdmin();
-  const focused=(await searchParams).focus==="1";
+  const params=await searchParams;
+  const focused=params.focus==="1";
 
   const now=new Date();
-  const from=new Date(now);
-  from.setUTCDate(from.getUTCDate()-60);
-  const to=new Date(now);
-  to.setUTCDate(to.getUTCDate()+180);
-
+  const localDate=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
+  const candidate=typeof params.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(params.date)?new Date(params.date+"T00:00:00Z"):null;
+  const cursor=candidate&&Number.isFinite(candidate.getTime())&&candidate.toISOString().slice(0,10)===params.date?candidate:new Date(localDate+"T00:00:00Z");
+  const view=params.view==="7"||params.view==="30"||params.view==="MONTH"?params.view:"15";
+  const from=view==="MONTH"?new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth(),1)):cursor;
+  const to=view==="MONTH"?new Date(Date.UTC(from.getUTCFullYear(),from.getUTCMonth()+1,1)):new Date(from.getTime()+Number(view)*86400000);
+  const initialDate=from.toISOString().slice(0,10);
+  const endDate=to.toISOString().slice(0,10);
+  const calendarUrl=(focus:boolean)=>"/admin/canais/calendario?date="+initialDate+"&view="+view+(focus?"&focus=1":"");
   const [external,internal,holds,manual,rooms,widget,smoobuInbox]=await Promise.all([
     prisma.channelBlock.findMany({
       where:{endsAt:{gt:from},startsAt:{lt:to}},
-      include:{integration:{include:{accommodation:true}}},
-      orderBy:{startsAt:"asc"},
-      take:600
+      select:{id:true,startsAt:true,endsAt:true,summary:true,integration:{select:{provider:true,accommodationId:true,accommodation:{select:{name:true}}}}},
+      orderBy:{startsAt:"asc"}
     }),
     prisma.bookingLead.findMany({
       where:{
@@ -34,28 +39,26 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
         checkIn:{not:null,lt:to},
         checkOut:{not:null,gt:from}
       },
-      include:{accommodation:true,guest:true},
-      orderBy:{checkIn:"asc"},
-      take:600
+      select:{id:true,checkIn:true,checkOut:true,name:true,status:true,accommodationId:true,accommodation:{select:{name:true}},guest:{select:{name:true}},guests:true,quotedTotalCents:true,quotedCurrency:true,source:true,message:true,bedNumber:true,bedLevel:true},
+      orderBy:{checkIn:"asc"}
     }),
     prisma.inventoryHold.findMany({
       where:{expiresAt:{gt:now},checkIn:{lt:to},checkOut:{gt:from}},
-      include:{accommodation:true},
-      orderBy:{checkIn:"asc"},
-      take:300
+      select:{id:true,checkIn:true,checkOut:true,expiresAt:true,accommodationId:true,accommodation:{select:{name:true}}},
+      orderBy:{checkIn:"asc"}
     }),
     prisma.manualInventoryBlock.findMany({
       where:{startsAt:{lt:to},endsAt:{gt:from}},
-      include:{accommodation:true},
-      orderBy:{startsAt:"asc"},
-      take:300
+      select:{id:true,startsAt:true,endsAt:true,reason:true,notes:true,accommodationId:true,accommodation:{select:{name:true}}},
+      orderBy:{startsAt:"asc"}
     }),
     prisma.accommodation.findMany({
       where:{active:true},
+      select:{id:true,name:true,roomNumber:true,capacity:true,sharedRoom:true,bedCount:true},
       orderBy:[{roomNumber:"asc"},{name:"asc"}]
     }),
-    prisma.calendarWidgetSettings.findUnique({where:{id:"main"}}),
-    prisma.smoobuReservationInbox.findMany({orderBy:{lastSeenAt:"desc"},take:100})
+    focused?Promise.resolve(null):prisma.calendarWidgetSettings.findUnique({where:{id:"main"}}),
+    focused?Promise.resolve([]):prisma.smoobuReservationInbox.findMany({orderBy:{lastSeenAt:"desc"},take:100,select:{id:true,externalId:true,accommodationId:true,arrival:true,departure:true,reviewStatus:true,validationIssues:true}})
   ]);
 
   const events=[
@@ -147,7 +150,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
     <div className="calendarFocusToolbar">
       <div><small>MORIAH • CENTRAL DE RESERVAS</small><h2>{focused?"Calendário em tela cheia":"Calendário de ocupação"}</h2></div>
       <div className="adminInlineActions">
-        <a className="adminSecondaryAction" href={focused?"/admin/canais/calendario":"/admin/canais/calendario?focus=1"}>{focused?"← Voltar ao painel":"⛶ Abrir somente calendário"}</a>
+        <a className="adminSecondaryAction" href={calendarUrl(!focused)}>{focused?"← Voltar ao painel":"⛶ Abrir somente calendário"}</a>
         {!focused&&<a className="adminSecondaryAction" href="#calendar-widget-settings">Personalizar widget ↓</a>}
       </div>
     </div>
@@ -201,8 +204,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       </details>}
     </section>}
 
-    <SharedBedMap rooms={rooms.map(r=>({id:r.id,name:r.name,roomNumber:r.roomNumber,bedCount:r.bedCount,sharedRoom:r.sharedRoom}))} events={events}/>
     <AdminCalendar
+      initialDate={initialDate} initialView={view} focused={focused}
       events={events}
       rooms={rooms.map(r=>({
         id:r.id,
@@ -213,5 +216,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
         bedCount:r.bedCount
       }))}
     />
+    <SharedBedMap rooms={rooms.map(r=>({id:r.id,name:r.name,roomNumber:r.roomNumber,bedCount:r.bedCount,sharedRoom:r.sharedRoom}))} events={events} from={initialDate} to={endDate}/>
   </main>;
 }
