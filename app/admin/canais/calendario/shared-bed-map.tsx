@@ -1,23 +1,26 @@
 "use client";
 import Link from "next/link";
-import {useMemo,useState} from "react";
+import {useEffect,useMemo,useState} from "react";
 import styles from "./shared-bed-map.module.css";
 
 type Room={id:string;name:string;roomNumber:string|null;bedCount:number;sharedRoom:boolean};
 type Event={id:string;entityId:string;roomId:string;kind:string;start:string;end:string;guest:string|null;title:string;bedNumber?:number|null;bedLevel?:string|null};
 const datePart=(value:string)=>value.slice(0,10);
 const level=(value:string|null|undefined)=>value==="BAIXA"?"Baixa":value==="MEDIA"?"Média":value==="ALTA"?"Alta":"Não informada";
-const isoToday=()=>{const now=new Date();return new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const isoToday=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
 const changeDay=(day:string,offset:number)=>{const date=new Date(day+"T12:00:00Z");date.setUTCDate(date.getUTCDate()+offset);return date.toISOString().slice(0,10)};
 
-export default function SharedBedMap({rooms,events}:{rooms:Room[];events:Event[]}){
+export default function SharedBedMap({rooms,events,from,to}:{rooms:Room[];events:Event[];from:string;to:string}){
   const shared=useMemo(()=>rooms.filter(room=>room.sharedRoom&&room.bedCount>0),[rooms]);
-  const [selectedDay,setSelectedDay]=useState(isoToday);
+  const [selectedDay,setSelectedDay]=useState(()=>{const today=isoToday();return today>=from&&today<to?today:from});
+  useEffect(()=>{setSelectedDay(day=>day>=from&&day<to?day:from)},[from,to]);
+  const day=selectedDay>=from&&selectedDay<to?selectedDay:from;
+  const change=(value:string)=>{if(value>=from&&value<to)setSelectedDay(value)};
   const [selectedRoom,setSelectedRoom]=useState("");
   const [selectedBed,setSelectedBed]=useState(1);
   const [selectedLevel,setSelectedLevel]=useState("BAIXA");
   const room=shared.find(item=>item.id===selectedRoom)||shared[0];
-  const entries=events.filter(event=>room&&event.roomId===room.id&&datePart(event.start)<=selectedDay&&datePart(event.end)>selectedDay);
+  const entries=events.filter(event=>room&&event.roomId===room.id&&datePart(event.start)<=day&&datePart(event.end)>day);
   const bookings=entries.filter(event=>event.kind==="BOOKING");
   const unassigned=bookings.filter(event=>!event.bedNumber);
   const blocks=entries.filter(event=>event.kind!=="BOOKING");
@@ -36,9 +39,10 @@ export default function SharedBedMap({rooms,events}:{rooms:Room[];events:Event[]
     </header>
     <div className={styles.controls}>
       <label>Quarto<select value={room.id} onChange={event=>{setSelectedRoom(event.target.value);setSelectedBed(1);setSelectedLevel("BAIXA")}}>{shared.map(item=><option key={item.id} value={item.id}>{item.roomNumber?item.roomNumber+" · ":""}{item.name}</option>)}</select></label>
-      <div className={styles.dateControl}><button type="button" aria-label="Dia anterior" onClick={()=>setSelectedDay(changeDay(selectedDay,-1))}>‹</button><label>Data<input type="date" value={selectedDay} onChange={event=>setSelectedDay(event.target.value)}/></label><button type="button" aria-label="Próximo dia" onClick={()=>setSelectedDay(changeDay(selectedDay,1))}>›</button></div>
-      <button type="button" className={styles.today} onClick={()=>setSelectedDay(isoToday())}>Hoje</button>
+      <div className={styles.dateControl}><button type="button" aria-label="Dia anterior" disabled={day<=from} onClick={()=>change(changeDay(day,-1))}>‹</button><label>Data<input type="date" value={day} min={from} max={changeDay(to,-1)} onChange={event=>change(event.target.value)}/></label><button type="button" aria-label="Próximo dia" disabled={changeDay(day,1)>=to} onClick={()=>change(changeDay(day,1))}>›</button></div>
+      <button type="button" className={styles.today} disabled={isoToday()<from||isoToday()>=to} onClick={()=>change(isoToday())}>Hoje</button>
     </div>
+    <p>Mapa limitado ao período carregado no calendário. Para outras datas, altere o período acima.</p>
     <div className={styles.stats}>
       <div><strong>{room.bedCount}</strong><span>Camas cadastradas</span></div>
       <div><strong>{occupiedCount}</strong><span>Com reserva atribuída</span></div>
