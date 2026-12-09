@@ -39,7 +39,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
         checkIn:{not:null,lt:to},
         checkOut:{not:null,gt:from}
       },
-      select:{id:true,checkIn:true,checkOut:true,name:true,status:true,accommodationId:true,accommodation:{select:{name:true}},guest:{select:{name:true}},guests:true,quotedTotalCents:true,quotedCurrency:true,source:true,message:true,bedNumber:true,bedLevel:true},
+      select:{id:true,checkIn:true,checkOut:true,name:true,status:true,accommodationId:true,accommodation:{select:{name:true}},guest:{select:{name:true}},guests:true,quotedTotalCents:true,quotedCurrency:true,source:true,message:true,bedNumber:true,bedLevel:true,bedAssignments:{select:{bedNumber:true,bedLevel:true}}},
       orderBy:{checkIn:"asc"}
     }),
     prisma.inventoryHold.findMany({
@@ -96,7 +96,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       source:x.source,
       notes:x.message,
       bedNumber:x.bedNumber,
-      bedLevel:x.bedLevel
+      bedLevel:x.bedLevel,
+      bedAssignments:x.bedAssignments
     })),
     ...holds.map(x=>({
       id:"hold:"+x.id,
