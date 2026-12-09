@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {useMemo,useState,useTransition} from "react";
+import {useEffect,useMemo,useRef,useState,useTransition} from "react";
 import {useRouter} from "next/navigation";
 import {
   calendarBookingStatus,
@@ -86,6 +86,22 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   const [selectionStart,setSelectionStart]=useState<{roomId:string;date:string}|null>(null);
   const [selectionEnd,setSelectionEnd]=useState<string|null>(null);
 
+  const drawerRef=useRef<HTMLElement|null>(null);
+  const drawerKey=selected?.id||(draft?"draft:"+draft.roomId+":"+draft.checkIn+":"+draft.checkOut+":"+draft.mode:null);
+  const activeTrigger=useRef<HTMLElement|null>(null);
+  useEffect(()=>{
+    if(!drawerKey)return;
+    activeTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    drawerRef.current?.focus({preventScroll:true});
+    const onKey=(event:KeyboardEvent)=>{
+      if(event.key==="Escape"&&!bookingSaving&&!editSaving){setSelected(null);setDraft(null);}
+    };
+    document.addEventListener("keydown",onKey);
+    return ()=>{document.removeEventListener("keydown",onKey);activeTrigger.current?.focus({preventScroll:true});};
+  },[drawerKey,bookingSaving,editSaving]);
+  useEffect(()=>{
+    if(selected&&!events.some(event=>event.id===selected.id))setSelected(null);
+  },[events,selected]);
   const days=useMemo(()=>{
     if(view==="MONTH"){
       const first=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth(),1));
@@ -389,7 +405,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
               style={{gridColumn:(start+2)+" / "+(end+2),gridRow:String(index%2+1)}}
               title={`${event.guest||event.title} • ${event.room} • ${new Date(event.start).toLocaleDateString("pt-BR",{timeZone:"UTC"})} a ${new Date(event.end).toLocaleDateString("pt-BR",{timeZone:"UTC"})}`}
               aria-label={`Abrir ${event.guest||event.title}, ${event.room}, ${event.status}`}
-              aria-haspopup="dialog"
+              aria-controls={selected?.id===event.id?"frontDeskReservationDrawer":undefined} aria-expanded={selected?.id===event.id}
               onDragStart={()=>{if(draggable){setDragging(event);setSelected(null);setDraft(null);}}}
               onDragEnd={()=>{setDragging(null);setDropKey("");}}
               onClick={()=>{setDraft(null);setEditError("");setSelected(event);}}
@@ -403,10 +419,10 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
 
     {dragging&&<div className="calendarDragBanner"><b>Movendo {dragging.guest||dragging.title}</b><span>Solte em uma célula verde livre.</span></div>}
 
-    {draft&&<aside className="reservationDetail reservationDraft">
+    {draft&&<aside key={drawerKey} ref={drawerRef} tabIndex={-1} role="region" aria-label="Nova reserva ou bloqueio" className="reservationDetail reservationDraft frontDeskDrawer">
       <div className="reservationDetailHead">
-        <div><small>{draft.mode==="BOOKING"?"NOVA RESERVA":"NOVO BLOQUEIO"} / CALENDÁRIO 7.0</small><h2>{draft.mode==="BOOKING"?"Reserva direta":"Bloqueio operacional"}</h2><p>{rooms.find(room=>room.id===draft.roomId)?.name}</p></div>
-        <button type="button" onClick={()=>setDraft(null)}>Fechar</button>
+        <div><small>{draft.mode==="BOOKING"?"NOVA RESERVA":"NOVO BLOQUEIO"} / RECEPÇÃO</small><h2>{draft.mode==="BOOKING"?"Reserva direta":"Bloqueio operacional"}</h2><p>{rooms.find(room=>room.id===draft.roomId)?.name}</p></div>
+        <button type="button" disabled={bookingSaving} onClick={()=>setDraft(null)}>Fechar</button>
       </div>
 
       {draft.mode==="BOOKING"?<form onSubmit={submitMapBooking} className="adminFormGrid cols3">
@@ -430,10 +446,10 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       </form>}
     </aside>}
 
-    {selected&&<aside className="reservationDetail reservationDetail50">
+    {selected&&<aside key={drawerKey} ref={drawerRef} tabIndex={-1} role="region" aria-label="Detalhes da reserva" id="frontDeskReservationDrawer" className="reservationDetail reservationDetail50 frontDeskDrawer">
       <div className="reservationDetailHead">
         <div><small>{selected.kind} • {selected.status}</small><h2>{selected.guest||selected.title}</h2><p>{selected.room} • {selected.source}</p></div>
-        <button type="button" onClick={()=>setSelected(null)}>Fechar</button>
+        <button type="button" disabled={editSaving} onClick={()=>setSelected(null)}>Fechar</button>
       </div>
 
       <div className="reservationDetailGrid">
@@ -449,9 +465,9 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       {selected.kind==="BOOKING"&&<div className="calendarQuickCommands">
         <Link className="highlight" href={"/admin/reservas/"+selected.entityId}>Abrir ficha completa →</Link>
         {selected.status==="CONFIRMED"&&<Link href={"/admin/reservas/"+selected.entityId}>Preparar check-in</Link>}
-        {selected.status==="CONFIRMED"&&<form action={calendarPmsAction}><input type="hidden" name="id" value={selected.entityId}/><input type="hidden" name="action" value="NO_SHOW"/><button>No-show</button></form>}
-        {selected.status==="CHECKED_IN"&&<form action={calendarPmsAction}><input type="hidden" name="id" value={selected.entityId}/><input type="hidden" name="action" value="CHECK_OUT"/><button className="highlight">Check-out</button></form>}
-        {selected.status==="CONFIRMED"&&<form action={calendarBookingStatus}><input type="hidden" name="id" value={selected.entityId}/><input type="hidden" name="status" value="CANCELLED"/><button className="danger">Cancelar reserva</button></form>}
+        {selected.status==="CONFIRMED"&&<form action={calendarPmsAction} onSubmit={event=>{if(!window.confirm("Marcar esta reserva como não compareceu?"))event.preventDefault();}}><input type="hidden" name="id" value={selected.entityId}/><input type="hidden" name="action" value="NO_SHOW"/><button>No-show</button></form>}
+        {selected.status==="CHECKED_IN"&&<form action={calendarPmsAction} onSubmit={event=>{if(!window.confirm("Confirmar check-out desta hospedagem?"))event.preventDefault();}}><input type="hidden" name="id" value={selected.entityId}/><input type="hidden" name="action" value="CHECK_OUT"/><button className="highlight">Check-out</button></form>}
+        {selected.status==="CONFIRMED"&&<form action={calendarBookingStatus} onSubmit={event=>{if(!window.confirm("Cancelar esta reserva?"))event.preventDefault();}}><input type="hidden" name="id" value={selected.entityId}/><input type="hidden" name="status" value="CANCELLED"/><button className="danger">Cancelar reserva</button></form>}
       </div>}
 
       {selected.kind==="BOOKING"&&selected.status==="CONFIRMED"&&<form onSubmit={submitQuickMove} className="adminFormGrid cols3 calendarMoveForm">
@@ -464,7 +480,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         <button className="span2" disabled={editSaving||isPending}>{editSaving?"Validando disponibilidade…":"Salvar alteração no calendário"}</button>
       </form>}
 
-      {selected.kind==="MANUAL"&&<form action={deleteManualBlock} style={{marginTop:18}}><input type="hidden" name="id" value={selected.entityId}/><button className="danger">Remover bloqueio manual</button></form>}
+      {selected.kind==="MANUAL"&&<form action={deleteManualBlock} onSubmit={event=>{if(!window.confirm("Remover este bloqueio de disponibilidade?"))event.preventDefault();}} style={{marginTop:18}}><input type="hidden" name="id" value={selected.entityId}/><button className="danger">Remover bloqueio manual</button></form>}
     </aside>}
   </section>;
 }
