@@ -3,10 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - Dockerfile
-      - .dockerignore
-      - 'deploy/aws/**'
-      - .github/workflows/aws-container-candidate.yml
+      - '**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +31,10 @@ jobs:
           done
           docker exec candidate-db pg_isready -U ci -d ci
           docker run -d --name candidate-app --network candidate-net -p 127.0.0.1:3000:3000 -e DATABASE_URL=postgresql://ci:ci-only@candidate-db:5432/ci -e DIRECT_URL=postgresql://ci:ci-only@candidate-db:5432/ci moriah:candidate
+      - name: Validate database migrations in isolated container
+        run: |
+          docker exec candidate-app node node_modules/prisma/build/index.js migrate deploy
+          docker exec candidate-app node node_modules/prisma/build/index.js migrate status
       - name: Probe HTTP health
         run: |
           for i in {1..90}; do
