@@ -1,0 +1,37 @@
+name: Hostel PostgreSQL Certification
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  hostel-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: moriah_ci
+          POSTGRES_PASSWORD: moriah_ci
+          POSTGRES_DB: moriah_hostel_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U moriah_ci -d moriah_hostel_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://moriah_ci:moriah_ci@127.0.0.1:5432/moriah_hostel_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --ignore-scripts
+      - run: npx prisma generate
+      - name: Apply migrations on disposable PostgreSQL
+        run: npx prisma migrate deploy
+      - name: Hostel database regression
+        run: node --experimental-strip-types --test tests/hostel-postgres.test.mjs
