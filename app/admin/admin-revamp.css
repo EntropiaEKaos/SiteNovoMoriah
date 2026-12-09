@@ -324,3 +324,22 @@
  .adminRevamp .frontDeskHome .premiumManagementLinks>a:hover{background:#21443f}
  .adminRevamp .frontDeskHome .frontDeskList .adminPageNote{color:var(--moriah-muted);background:#203b45;border-color:var(--moriah-line)}
 }
+
+/* Premium 5.3 — executive inventory cards and reception icon system. */
+.adminRevamp .premiumInventoryComparison{gap:14px;align-items:stretch}
+.adminRevamp .premiumInventoryCard{padding:20px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.adminRevamp .premiumInventoryCard>small{display:flex;align-items:center;gap:8px;color:var(--moriah-teal);font-weight:750;font-size:12px;letter-spacing:.015em}
+.adminRevamp .premiumInventoryCard h2{font-size:clamp(27px,3.5vw,40px);line-height:1.1;letter-spacing:-.04em;margin:0;color:var(--moriah-ink);font-variant-numeric:tabular-nums}
+.adminRevamp .premiumInventoryTrack{height:10px;background:#e3ebee;border-radius:20px;overflow:hidden}
+.adminRevamp .premiumInventoryTrack>span{display:block;height:100%;border-radius:20px;background:#147d73;transition:width .2s ease}
+.adminRevamp .premiumInventoryCard>p{margin:0;color:var(--moriah-muted);font-size:13px;line-height:1.5}
+.adminRevamp .premiumInventoryCard>p[role=alert]{padding:10px;background:#fff0cf;border:1px solid #e0c581;color:#765218;border-radius:7px}
+.adminRevamp .premiumInventoryCard>.adminStatusLine{margin-top:auto;border-top:1px solid var(--moriah-line);padding-top:12px;gap:8px;flex-wrap:wrap}
+.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip>div>svg{display:block;color:var(--moriah-teal);margin-bottom:10px;box-sizing:content-box;padding:8px;background:#e5f3ef;border-radius:9px}
+.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip>div:nth-child(3)>svg{color:#946617;background:#fff3d8}
+.adminRevamp .premiumReception .frontDeskActionGrid>article>svg{color:var(--moriah-teal);margin-bottom:6px}
+.adminRevamp .premiumReception .frontDeskActionGrid>article.isUrgent>svg{color:#a73b3b}
+.adminRevamp .premiumReception .adminPageHeroActions a{display:inline-flex;align-items:center;gap:7px}
+.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip strong{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+@media(max-width:760px){.adminRevamp .premiumInventoryComparison{grid-template-columns:1fr;gap:10px}.adminRevamp .premiumInventoryCard{padding:16px}.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip>div{min-width:0;padding:12px}.adminRevamp .premiumReception .adminPageHeroActions a{min-height:44px}.adminRevamp .premiumFinance .adminMetricStrip strong{font-size:clamp(14px,4vw,20px)!important}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .premiumInventoryTrack>span{transition:none}}
