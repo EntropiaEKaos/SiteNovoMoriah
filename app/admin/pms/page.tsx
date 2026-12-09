@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {LogIn,LogOut,BedDouble,WalletCards,Sparkles,CalendarDays,Users} from "lucide-react";
 import {prisma} from "../../../lib/prisma";
 import {requireAdmin} from "../../../lib/admin-auth";
 import {
@@ -17,7 +18,9 @@ export default async function PMS(){
   await requireAdmin();
 
   const now=new Date();
-  const todayStart=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const local=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(now);
+  const civil=(type:string)=>Number(local.find(part=>part.type===type)?.value);
+  const todayStart=new Date(Date.UTC(civil("year"),civil("month")-1,civil("day")));
   const tomorrow=new Date(todayStart.getTime()+86400000);
   const horizon=new Date(todayStart.getTime()+14*86400000);
 
@@ -82,49 +85,49 @@ export default async function PMS(){
     return sum+Math.max(0,(booking.quotedTotalCents||0)+charges-paid)+restaurant;
   },0);
 
-  return <main className="adminPage adminPremiumPage">
+  return <main className="adminPage adminPremiumPage premiumReception">
     <section className="adminPageHero">
       <div>
-        <small>MORIAH PMS / OPERAÇÃO</small>
-        <h1>Front Desk</h1>
+        <small>MORIAH PMS / FRONT DESK</small>
+        <h1>Recepção</h1>
         <p>Check-in, check-out, pagamentos, consumo do restaurante e governança conectados à ficha do hóspede e ao mapa de inventário.</p>
       </div>
       <div className="adminPageHeroActions">
-        <Link className="adminSecondaryAction" href="/admin/canais/calendario">Mapa de Reservas →</Link>
-        <Link className="adminSecondaryAction" href="/admin/hospedes">Hóspedes →</Link>
+        <Link className="adminSecondaryAction" href="/admin/canais/calendario"><CalendarDays size={17}/> Mapa de reservas</Link>
+        <Link className="adminSecondaryAction" href="/admin/hospedes"><Users size={17}/> Hóspedes</Link>
       </div>
     </section>
 
     <section className="adminMetricStrip">
-      <div><small>Na casa</small><strong>{inHouse}</strong></div>
-      <div><small>Entradas hoje</small><strong>{arrivalsToday}</strong></div>
-      <div><small>Saídas hoje</small><strong>{departuresToday}</strong></div>
-      <div><small>Saldo em aberto</small><strong style={{fontSize:20}}>{money(openBalance)}</strong></div>
+      <div><BedDouble size={20}/><small>Hospedagens na casa</small><strong>{inHouse}</strong></div>
+      <div><LogIn size={20}/><small>Entradas hoje</small><strong>{arrivalsToday}</strong></div>
+      <div><LogOut size={20}/><small>Saídas hoje</small><strong>{departuresToday}</strong></div>
+      <div><WalletCards size={20}/><small>Saldo das reservas listadas</small><strong style={{fontSize:20}}>{money(openBalance)}</strong></div>
     </section>
 
     <section className="frontDeskActionCenter">
       <div className="frontDeskActionHead">
-        <div><small>ACTION CENTER / HOJE</small><h2>{actionCount?"Atenção operacional":"Operação em dia"}</h2></div>
+        <div><small>PRIORIDADES / HOJE</small><h2>{actionCount?"Atenção operacional":"Operação em dia"}</h2></div>
         <span className={"adminChip "+(actionCount?"warn":"ok")}>{actionCount} item(ns)</span>
       </div>
       <div className="frontDeskActionGrid">
         <article>
-          <small>CHECK-INS</small><strong>{arrivalsWaiting.length}</strong>
+          <LogIn size={19}/><small>CHECK-INS</small><strong>{arrivalsWaiting.length}</strong>
           <p>Reservas confirmadas com entrada prevista para hoje.</p>
           <div>{arrivalsWaiting.slice(0,4).map(row=><Link key={row.id} href={"/admin/reservas/"+row.id}>{row.name} →</Link>)}</div>
         </article>
         <article className={overdueDepartures.length?"isUrgent":""}>
-          <small>CHECK-OUT ATRASADO</small><strong>{overdueDepartures.length}</strong>
+          <LogOut size={19}/><small>CHECK-OUT ATRASADO</small><strong>{overdueDepartures.length}</strong>
           <p>Hóspedes ainda na casa após a data prevista de saída.</p>
           <div>{overdueDepartures.slice(0,4).map(row=><Link key={row.id} href={"/admin/reservas/"+row.id}>{row.name} →</Link>)}</div>
         </article>
         <article>
-          <small>SALDOS EM ABERTO</small><strong>{balancesWaiting.length}</strong>
+          <WalletCards size={19}/><small>SALDOS EM ABERTO</small><strong>{balancesWaiting.length}</strong>
           <p>Contas de hospedagem/restaurante que ainda exigem fechamento.</p>
           <div>{balancesWaiting.slice(0,4).map(row=><Link key={row.id} href={"/admin/reservas/"+row.id}>{row.name} • {money(bookingOperationalBalance(row))}</Link>)}</div>
         </article>
         <article>
-          <small>GOVERNANÇA</small><strong>{tasks.length}</strong>
+          <Sparkles size={19}/><small>GOVERNANÇA</small><strong>{tasks.length}</strong>
           <p>Tarefas de limpeza ou turnover ainda não concluídas.</p>
           <div>{tasks.slice(0,4).map(row=><span key={row.id}>{row.accommodation.name} • {row.status}</span>)}</div>
         </article>
@@ -151,18 +154,18 @@ export default async function PMS(){
           return <article className="adminListCard" key={booking.id}>
             <div className="adminListCardHead">
               <div>
-                <small>{booking.status} • {booking.source}</small>
+                <small>{({CONFIRMED:"Confirmada",CHECKED_IN:"Hospedado",CHECKED_OUT:"Finalizada",NEW:"Nova",CANCELLED:"Cancelada",NO_SHOW:"Não compareceu"} as Record<string,string>)[booking.status]||booking.status} • {booking.source}</small>
                 <h3>{booking.name}</h3>
                 <p>{booking.accommodation?.name||"Hospedagem"} • {booking.guests} hóspede(s)</p>
               </div>
-              <span className={"adminChip "+(booking.status==="CHECKED_IN"?"ok":"warn")}>
-                {booking.status==="CHECKED_IN"?"Na casa":"Aguardando"}
+              <span className={"adminChip "+(booking.status==="CHECKED_IN"?"ok":booking.status==="CONFIRMED"?"warn":"")}>
+                {booking.status==="CHECKED_IN"?"Na casa":booking.status==="CONFIRMED"?"Aguardando":({CHECKED_OUT:"Finalizada",NEW:"Nova",CANCELLED:"Cancelada",NO_SHOW:"Não compareceu"} as Record<string,string>)[booking.status]||booking.status}
               </span>
             </div>
 
             <div className="adminMetaRow">
-              {booking.checkIn&&<span className="adminChip">Entrada {booking.checkIn.toLocaleDateString("pt-BR")}</span>}
-              {booking.checkOut&&<span className="adminChip">Saída {booking.checkOut.toLocaleDateString("pt-BR")}</span>}
+              {booking.checkIn&&<span className="adminChip">Entrada {booking.checkIn.toLocaleDateString("pt-BR",{timeZone:"UTC"})}</span>}
+              {booking.checkOut&&<span className="adminChip">Saída {booking.checkOut.toLocaleDateString("pt-BR",{timeZone:"UTC"})}</span>}
               {booking.guest&&<span className="adminChip ok">CRM vinculado</span>}
               {openRestaurant&&<span className="adminChip warn">Consumo em aberto</span>}
             </div>
