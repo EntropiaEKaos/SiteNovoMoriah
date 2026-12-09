@@ -105,17 +105,20 @@ function active(pathname:string,href:string){
 
 export default function AdminNavigation({superAdmin}:{superAdmin:boolean}){
   const pathname=usePathname();
+  const hrefs:string[]=sections.flatMap(section=>section.items.map(([,href])=>href));
+  if(superAdmin)hrefs.push("/admin/usuarios","/admin/presenca");
+  const activeHref=hrefs.filter(href=>active(pathname,href)).sort((a,b)=>b.length-a.length)[0];
   const [expanded,setExpanded]=useState<Record<string,boolean>>({});
   return <nav className="adminNav" aria-label="Navegação administrativa">
-    {sections.map(section=>{const open=expanded[section.label]??(section.label==="OPERAÇÃO"||section.items.some(([,href])=>active(pathname,href)));return <div className="adminNavSection" key={section.label}>
+    {sections.map(section=>{const open=expanded[section.label]??(section.label==="OPERAÇÃO"||section.items.some(([,href])=>href===activeHref));return <div className="adminNavSection" key={section.label}>
       <button type="button" className="adminNavLabel adminNavSectionToggle" aria-expanded={open} onClick={()=>setExpanded(prev=>({...prev,[section.label]:!open}))}>{section.label}<span aria-hidden="true">{open?"−":"+"}</span></button>
       <div className="adminNavItems" hidden={!open}>
         {section.items.map(([label,href,Icon])=><Link
           key={href}
           href={href}
           prefetch={false}
-          className={"adminNavLink"+(active(pathname,href)?" isActive":"")}
-          aria-current={active(pathname,href)?"page":undefined}
+          className={"adminNavLink"+(href===activeHref?" isActive":"")}
+          aria-current={href===activeHref?"page":undefined}
         >
           <Icon size={15} strokeWidth={1.8}/>
           <span>{label}</span>
@@ -125,12 +128,12 @@ export default function AdminNavigation({superAdmin}:{superAdmin:boolean}){
     </div>})}
     {superAdmin&&<div className="adminNavSection adminNavSuperSection">
       <div className="adminNavLabel">ACESSO</div>
-      <Link href="/admin/usuarios" className={"adminNavLink adminSuper"+(active(pathname,"/admin/usuarios")?" isActive":"")}>
+      <Link href="/admin/usuarios" className={"adminNavLink adminSuper"+(activeHref==="/admin/usuarios"?" isActive":"")} aria-current={activeHref==="/admin/usuarios"?"page":undefined} prefetch={false}>
         <Users size={15} strokeWidth={1.8}/>
         <span>Super Admin</span>
         <Sparkles size={13}/>
       </Link>
-      <Link href="/admin/presenca" className={"adminNavLink adminSuper"+(active(pathname,"/admin/presenca")?" isActive":"")}>
+      <Link href="/admin/presenca" className={"adminNavLink adminSuper"+(activeHref==="/admin/presenca"?" isActive":"")} aria-current={activeHref==="/admin/presenca"?"page":undefined} prefetch={false}>
         <Clock3 size={15} strokeWidth={1.8}/>
         <span>Presença / turnos</span>
         <Sparkles size={13}/>
