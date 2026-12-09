@@ -257,6 +257,40 @@ export async function createMapBooking(formData:FormData):Promise<{ok:boolean;me
   }
 }
 
+export async function changeCalendarBed(formData:FormData):Promise<{ok:boolean;message?:string}>{
+  await requireAdmin();
+  const id=String(formData.get("id")||"");
+  const number=Number(formData.get("bedNumber"));
+  const level=String(formData.get("bedLevel")||"");
+  if(!id||!Number.isInteger(number)||number<1||!["BAIXA","MEDIA","ALTA"].includes(level))return {ok:false,message:"Selecione um leito válido."};
+  try{
+    await prisma.$transaction(async tx=>{
+      const initial=await tx.bookingLead.findUnique({where:{id},select:{accommodationId:true}});
+      if(!initial?.accommodationId)throw new Error("Reserva sem hospedagem.");
+      const roomId=initial.accommodationId;
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${roomId}))`;
+      const booking=await tx.bookingLead.findUnique({where:{id},select:{accommodationId:true,status:true,guests:true,checkIn:true,checkOut:true,bedNumber:true,bedLevel:true,accommodation:{select:{sharedRoom:true,bedCount:true,active:true}}}});
+      if(!booking||booking.accommodationId!==roomId||!["CONFIRMED","CHECKED_IN"].includes(booking.status)||!booking.checkIn||!booking.checkOut||!booking.accommodation?.active||!booking.accommodation.sharedRoom||booking.guests!==1)throw new Error("Somente reservas individuais ativas do hostel podem trocar de cama.");
+      if((number-1)*3+["BAIXA","MEDIA","ALTA"].indexOf(level)+1>booking.accommodation.bedCount)throw new Error("Leito fora da capacidade cadastrada.");
+      if(booking.bedNumber===number&&booking.bedLevel===level)return;
+      const conflict=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId:roomId,bedNumber:number,bedLevel:level,status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}},select:{id:true}});
+      if(conflict)throw new Error("Este leito já está ocupado no período.");
+      const changed=await tx.bookingLead.updateMany({where:{id,accommodationId:roomId,status:booking.status,guests:1,checkIn:booking.checkIn,checkOut:booking.checkOut,bedNumber:booking.bedNumber,bedLevel:booking.bedLevel},data:{bedNumber:number,bedLevel:level}});
+      if(changed.count!==1)throw new Error("A reserva mudou. Atualize o calendário e tente novamente.");
+      await tx.bookingAuditLog.create({data:{bookingId:id,action:"BED_CHANGED_FROM_CALENDAR",details:{fromNumber:booking.bedNumber,fromLevel:booking.bedLevel,toNumber:number,toLevel:level}}});
+    });
+  }catch(error){
+    const message=error instanceof Error?error.message:"";
+    const allowed=["Reserva sem hospedagem.","Somente reservas individuais ativas do hostel podem trocar de cama.","Leito fora da capacidade cadastrada.","Este leito já está ocupado no período.","A reserva mudou. Atualize o calendário e tente novamente."];
+    return {ok:false,message:allowed.includes(message)?message:"Não foi possível trocar o leito. Atualize e tente novamente."};
+  }
+  revalidatePath("/admin/canais/calendario");
+  revalidatePath("/admin/reservas");
+  revalidatePath("/admin/reservas/"+id);
+  revalidatePath("/admin/pms");
+  return {ok:true};
+}
+
 export async function updateConfirmedBookingPlacement(formData:FormData){
   await requireAdmin();
 
