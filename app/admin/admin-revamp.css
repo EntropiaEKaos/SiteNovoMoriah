@@ -242,3 +242,85 @@
  .adminRevamp .calendarPremiumV7 .calendarDirectCommandBar p,.adminRevamp .calendarPremiumV7 .reservationMapHint{display:none}
  .adminRevamp .calendarPremiumV7 .frontDeskDrawer{z-index:220}
 }
+
+/* MORIAH PREMIUM 5.0 — shared visual language; scoped to the authenticated admin. */
+.adminRevamp{--moriah-ink:#17323e;--moriah-muted:#637784;--moriah-teal:#147d73;--moriah-gold:#f4cb58;--moriah-bg:#f4f7f9;--moriah-line:#dce6ea;--moriah-card:#fff;--moriah-shadow:0 4px 16px #1b3f4d08;background:var(--moriah-bg);color:var(--moriah-ink)}
+.adminRevamp .adminSidebar{background:#102c36;border-right-color:#23434c;box-shadow:none}
+.adminRevamp .adminBrandMark{background:var(--moriah-gold);color:#102c36;border-radius:11px;box-shadow:none}
+.adminRevamp .adminNavLabel{color:#a9bbc5;letter-spacing:.1em}
+.adminRevamp .adminNavLink{border-radius:8px;min-height:40px}
+.adminRevamp .adminNavLink:hover{background:#214650}
+.adminRevamp .adminNavLink.isActive{background:#23534f;border-left-color:#f4cb58}
+.adminRevamp .adminTopbar{background:var(--moriah-card);border-color:var(--moriah-line);box-shadow:none}
+.adminRevamp .adminTopbarStatus{font-size:12px;font-weight:700;color:var(--moriah-muted)}
+.adminRevamp .adminWorkspace{min-width:0}
+.adminRevamp .frontDeskHome{padding-top:24px}
+.adminRevamp .frontDeskHeading{position:relative;overflow:hidden;padding:28px 30px;border-radius:16px;background:#123844;color:#fff;min-height:136px;box-sizing:border-box;isolation:isolate}
+.adminRevamp .frontDeskHeading:after{content:"";position:absolute;right:-52px;top:-92px;width:260px;height:260px;border:1px solid #ffffff19;border-radius:50%;box-shadow:0 0 0 32px #ffffff08,0 0 0 64px #ffffff06;z-index:-1;pointer-events:none}
+.adminRevamp .frontDeskHeading h1{color:#fff;letter-spacing:-.045em;font-size:clamp(26px,3vw,38px);font-weight:780}
+.adminRevamp .frontDeskHeading p{color:#d0e1e7;font-size:14px;text-transform:capitalize}
+.adminRevamp .frontDeskHeading small{color:#f4cb58;font-size:10px;letter-spacing:.13em}
+.adminRevamp .frontDeskHeading .premiumHeroAction{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;background:#f4cb58;color:#17323e;border:1px solid #f4cb58;border-radius:9px;min-height:45px;padding:10px 16px;font-weight:800;text-decoration:none}
+.adminRevamp .frontDeskHeading .premiumHeroAction:hover{background:#ffdc80}
+.adminRevamp .frontDeskShortcuts{gap:8px;border:0;margin:0 0 20px;padding:2px 0 4px;overscroll-behavior-inline:contain}
+.adminRevamp .frontDeskShortcuts a{border:1px solid var(--moriah-line);background:var(--moriah-card);border-radius:9px;min-height:42px;padding:8px 13px;font-size:12px;color:var(--moriah-ink);box-sizing:border-box;flex-shrink:0}
+.adminRevamp .frontDeskShortcuts a:hover{border-color:var(--moriah-teal);color:var(--moriah-teal)}
+.adminRevamp .frontDeskStats .premiumMetric{display:grid;gap:9px;align-content:start;padding:19px;border:1px solid var(--moriah-line);border-radius:13px;background:var(--moriah-card);box-shadow:var(--moriah-shadow);min-height:174px;box-sizing:border-box;transition:border-color .15s,box-shadow .15s;min-width:0}
+.adminRevamp .frontDeskStats .premiumMetric:hover{border-color:#75b5ac;box-shadow:0 8px 20px #143f4d12}
+.adminRevamp .premiumMetricHead{display:flex;align-items:center;justify-content:space-between;color:var(--moriah-muted)}
+.adminRevamp .premiumMetric .premiumMetricIcon{width:39px;height:39px;border-radius:10px;display:grid;place-items:center;background:#e5f3ef;color:#147d73}
+.adminRevamp .premiumMetric.departure .premiumMetricIcon{background:#e8effb;color:#315e9c}
+.adminRevamp .premiumMetric.stay .premiumMetricIcon{background:#e9f1f5;color:#37667a}
+.adminRevamp .premiumMetric.cleaning .premiumMetricIcon{background:#fff3d8;color:#946617}
+.adminRevamp .premiumMetric small{color:var(--moriah-muted);font-size:12px;font-weight:720}
+.adminRevamp .premiumMetric strong{font-size:clamp(28px,3vw,39px);color:var(--moriah-ink);letter-spacing:-.045em;line-height:1.05}
+.adminRevamp .premiumMetric>span:last-child{font-size:11px;color:var(--moriah-muted);line-height:1.4}
+.adminRevamp .frontDeskLists{gap:16px;margin:20px 0}
+.adminRevamp .frontDeskList,.adminRevamp .frontDeskFooter{padding:20px;border-radius:13px;background:var(--moriah-card);border:1px solid var(--moriah-line);box-shadow:var(--moriah-shadow);min-width:0}
+.adminRevamp .premiumListHeading{display:flex;align-items:center;gap:9px;color:var(--moriah-teal);padding-bottom:14px;border-bottom:1px solid var(--moriah-line)}
+.adminRevamp .premiumListHeading h2{margin:0;flex:1;min-width:0;font-size:16px;color:var(--moriah-ink)}
+.adminRevamp .premiumListHeading>span{background:#e8f3ef;color:#14645a;border-radius:20px;font-size:12px;font-weight:800;min-width:24px;padding:3px 7px;text-align:center}
+.adminRevamp .frontDeskReservation{gap:10px;padding:13px 0;border-color:var(--moriah-line);text-decoration:none}
+.adminRevamp .frontDeskReservation:hover .premiumGuestName strong{color:var(--moriah-teal)}
+.adminRevamp .frontDeskReservation .premiumGuestAvatar{display:grid;place-items:center;flex:0 0 35px;height:35px;border-radius:9px;background:#e8eff2;color:#386271;font-size:14px;font-weight:800}
+.adminRevamp .premiumGuestName{flex:1;min-width:0;color:var(--moriah-ink);overflow-wrap:anywhere}
+.adminRevamp .frontDeskReservation>svg{flex-shrink:0;color:var(--moriah-muted)}
+.adminRevamp .frontDeskReservation small{font-size:11px;color:var(--moriah-muted)}
+.adminRevamp .frontDeskFooter>p{color:var(--moriah-muted);font-size:13px}
+.adminRevamp .premiumManagementLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.adminRevamp .premiumManagementLinks>a{display:flex;gap:10px;align-items:center;padding:14px 12px;border:1px solid var(--moriah-line);border-radius:10px;color:var(--moriah-teal);text-decoration:none;min-width:0}
+.adminRevamp .premiumManagementLinks>a:hover{background:#f2f9f6}
+.adminRevamp .premiumManagementLinks>a>svg{flex-shrink:0}
+.adminRevamp .premiumManagementLinks>a>span{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.adminRevamp .premiumManagementLinks b{font-size:13px;color:var(--moriah-ink)}
+.adminRevamp .premiumManagementLinks small{font-size:11px;color:var(--moriah-muted);font-weight:500}
+.adminRevamp .adminPremiumPage .adminPageHero{border:1px solid var(--moriah-line);box-shadow:var(--moriah-shadow);border-radius:15px}
+.adminRevamp .adminPremiumPage .adminMetricStrip>div,.adminRevamp .adminPremiumPage .adminSectionCard:not(.isDark),.adminRevamp .adminPremiumPage .adminListCard{background:var(--moriah-card);border-color:var(--moriah-line);box-shadow:var(--moriah-shadow);border-radius:13px}
+.adminRevamp .adminPremiumPage .adminMetricStrip>div:hover{transform:none}
+.adminRevamp .adminPremiumPage .adminMetricStrip strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.adminRevamp .adminPremiumPage .adminMetricStrip small{font-size:12px}
+.adminRevamp .adminPremiumPage .adminListCard h3{font-size:19px}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero{background:#123844;color:#fff;border-radius:13px 13px 0 0;box-shadow:none}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero h1{color:#fff;letter-spacing:-.035em}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero p{color:#d4e3e8}
+.adminRevamp .calendarPremiumV7 .calendarPremiumEyebrow{color:#f4cb58}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHeroAside{color:#d4e3e8}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHeroAside strong{color:#fff}
+.adminRevamp .calendarPremiumV7 .reservationMapToolbar{border-color:var(--moriah-line);box-shadow:none}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent{border-radius:6px}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent:focus-visible{outline:3px solid #147d73;outline-offset:-2px}
+.adminRevamp .frontDeskDrawer .hostelQuickGrid>button[aria-pressed="true"]{background:#d9eee7;border-color:#147d73;color:#135b4e}
+.adminRevamp .frontDeskDrawer .hostelQuickGrid>button[aria-pressed="true"]:disabled{border-color:#bb5f5f;background:#f6e1e1;color:#813232}
+.adminRevamp .frontDeskDrawer .hostelQuickPicker h3{font-size:17px}
+@media(max-width:900px){.adminRevamp .premiumManagementLinks{grid-template-columns:1fr}.adminRevamp .premiumManagementLinks>a{min-height:48px}.adminRevamp .frontDeskHeading{padding:22px}}
+@media(max-width:650px){.adminRevamp .frontDeskHeading{padding:19px;flex-direction:column;align-items:stretch;gap:17px;min-height:0}.adminRevamp .frontDeskHeading .premiumHeroAction{width:100%;box-sizing:border-box}.adminRevamp .frontDeskHeading h1{font-size:27px}.adminRevamp .frontDeskStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adminRevamp .frontDeskStats .premiumMetric{min-height:151px;padding:12px;gap:7px}.adminRevamp .premiumMetric .premiumMetricIcon{height:34px;width:34px}.adminRevamp .frontDeskList,.adminRevamp .frontDeskFooter{padding:15px}.adminRevamp .frontDeskLists{gap:10px}.adminRevamp .frontDeskShortcuts a{min-height:44px}.adminRevamp .premiumManagementLinks{gap:8px}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .premiumMetric,.adminRevamp .adminNavLink,.adminRevamp .frontDeskReservation{transition:none}}
+/* Dashboard theme follows device preference; maintain explicit contrast in core surfaces. */
+@media(prefers-color-scheme:dark){
+ .adminRevamp .frontDeskHome{--moriah-card:#172e39;--moriah-ink:#e6eff3;--moriah-muted:#adbec7;--moriah-line:#34505d;--moriah-teal:#91d6c3;--moriah-shadow:none}
+ .adminRevamp .frontDeskHome{background:#112832;color:var(--moriah-ink)}
+ .adminRevamp .frontDeskHome h2,.adminRevamp .frontDeskHome h3{color:var(--moriah-ink)}
+ .adminRevamp .frontDeskHome .frontDeskSkeleton{background:var(--moriah-card);border-color:var(--moriah-line);color:var(--moriah-muted)}
+ .adminRevamp .frontDeskHome .premiumManagementLinks>a:hover{background:#21443f}
+ .adminRevamp .frontDeskHome .frontDeskList .adminPageNote{color:var(--moriah-muted);background:#203b45;border-color:var(--moriah-line)}
+}
