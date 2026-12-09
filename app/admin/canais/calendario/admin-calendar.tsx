@@ -62,12 +62,12 @@ function eventClass(event:Event){
   return "isConfirmed";
 }
 
-export default function AdminCalendar({events,rooms}:{events:Event[];rooms:Room[]}){
+export default function AdminCalendar({events,rooms,initialDate,initialView,focused}:{events:Event[];rooms:Room[];initialDate:string;initialView:ViewMode;focused:boolean}){
   const router=useRouter();
   const [isPending,startTransition]=useTransition();
-  const today=useMemo(()=>utcDay(new Date()),[]);
-  const [cursor,setCursor]=useState(today);
-  const [view,setView]=useState<ViewMode>("15");
+  const today=useMemo(()=>new Date(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())+"T00:00:00Z"),[]);
+  const cursor=useMemo(()=>new Date(initialDate+"T00:00:00Z"),[initialDate]);
+  const view=initialView;
   const [roomFilter,setRoomFilter]=useState("");
   const [search,setSearch]=useState("");
   const [selected,setSelected]=useState<Event|null>(null);
@@ -98,7 +98,7 @@ export default function AdminCalendar({events,rooms}:{events:Event[];rooms:Room[
   },[cursor,view]);
 
   const rangeStart=days[0]||today;
-  const rangeEnd=new Date((days.at(-1)||today).getTime()+DAY);
+  const rangeEnd=useMemo(()=>new Date((days.at(-1)||today).getTime()+DAY),[days,today]);
   const q=search.trim().toLowerCase();
 
   const visibleRooms=useMemo(
@@ -136,21 +136,22 @@ export default function AdminCalendar({events,rooms}:{events:Event[];rooms:Room[
     };
   },[visibleEvents,visibleRooms.length,days,rangeStart,rangeEnd]);
 
-  function move(direction:number){
-    setSelected(null);setDraft(null);
-    if(view==="MONTH"){
-      setCursor(new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+direction,1)));
-      return;
-    }
-    setCursor(new Date(cursor.getTime()+direction*Number(view)*DAY));
+  function navigate(date:Date,mode:ViewMode=view){
+    if(isPending)return;
+    setSelected(null);setDraft(null);setSelectionStart(null);setSelectionEnd(null);setDragging(null);setDropKey("");
+    const params=new URLSearchParams({date:dayKey(date),view:mode});
+    if(focused)params.set("focus","1");
+    startTransition(()=>router.push("/admin/canais/calendario?"+params.toString(),{scroll:false}));
   }
-
+  function move(direction:number){
+    navigate(view==="MONTH"?new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth()+direction,1)):new Date(cursor.getTime()+direction*Number(view)*DAY));
+  }
   function setMode(mode:ViewMode){
-    setSelected(null);setDraft(null);setView(mode);
-    if(mode==="MONTH")setCursor(new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth(),1)));
+    navigate(mode==="MONTH"?new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth(),1)):cursor,mode);
   }
 
   function startDraft(roomId:string,date:Date){
+    if(isPending)return;
     const next=new Date(date.getTime()+DAY);
     setSelected(null);
     setBookingError("");
@@ -194,7 +195,7 @@ export default function AdminCalendar({events,rooms}:{events:Event[];rooms:Room[
   }
 
   function dropBooking(roomId:string,date:Date){
-    if(!dragging||!canDrop(roomId,date,dragging))return;
+    if(isPending||!dragging||!canDrop(roomId,date,dragging))return;
     const duration=Math.max(1,diffDays(new Date(dragging.end),new Date(dragging.start)));
     const checkIn=dayKey(date);
     const checkOut=dayKey(new Date(date.getTime()+duration*DAY));
@@ -259,11 +260,11 @@ export default function AdminCalendar({events,rooms}:{events:Event[];rooms:Room[
   const dateLabel=(date:Date)=>date.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric",timeZone:"UTC"});
 
   return <section className={"reservationMap reservationMap50 calendarPremiumV7 "+(density==="compact"?"calendarDensityCompact ":"")+(isPending?" isSaving":"")}>
-    <div className="calendarPremiumHero"><div><span className="calendarPremiumEyebrow">MORIAH · CENTRAL DE HOSPEDAGENS</span><h1>Mapa de reservas <em>7.0</em></h1><p>Uma visão clara de cada hospedagem, chegada e saída.</p></div><div className="calendarPremiumHeroAside"><span className="calendarLiveDot"/> Painel operacional <strong>{visibleRooms.length} hospedagens</strong></div></div>
-    <div className="reservationMapToolbar">
+    <div className="calendarPremiumHero"><div><span className="calendarPremiumEyebrow">MORIAH · CENTRAL DE HOSPEDAGENS</span><h1>Calendário de reservas</h1><p>Reservas e disponibilidade do período selecionado.</p></div><div className="calendarPremiumHeroAside"><span className="calendarLiveDot"/> Painel operacional <strong>{visibleRooms.length} hospedagens</strong></div></div>
+    <div className="reservationMapToolbar" aria-busy={isPending}>
       <div className="reservationMapNav" aria-label="Navegação do calendário">
         <button type="button" onClick={()=>move(-1)} aria-label="Período anterior" title="Período anterior">←</button>
-        <button type="button" onClick={()=>setCursor(view==="MONTH"?new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),1)):today)}>Hoje</button>
+        <button type="button" onClick={()=>navigate(view==="MONTH"?new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),1)):today)}>Hoje</button>
         <button type="button" onClick={()=>move(1)} aria-label="Próximo período" title="Próximo período">→</button>
       </div>
 
@@ -275,7 +276,7 @@ export default function AdminCalendar({events,rooms}:{events:Event[];rooms:Room[
             const chosen=new Date(event.target.value+"T00:00:00Z");
             if(Number.isNaN(chosen.getTime()))return;
             setSelected(null);setDraft(null);
-            setCursor(view==="MONTH"?new Date(Date.UTC(chosen.getUTCFullYear(),chosen.getUTCMonth(),1)):chosen);
+            navigate(view==="MONTH"?new Date(Date.UTC(chosen.getUTCFullYear(),chosen.getUTCMonth(),1)):chosen);
           }}/>
       </label>
       <Link href="/admin/canais" className="adminSecondaryAction" title="Abrir integrações Booking, Airbnb e Smoobu">Integrações de canais ↗</Link>
@@ -329,7 +330,8 @@ export default function AdminCalendar({events,rooms}:{events:Event[];rooms:Room[
     </div>
 
     {moveError&&<div className="adminPageNote" role="alert" aria-live="assertive">{moveError} <button type="button" onClick={()=>setMoveError("")}>Dispensar</button></div>}
-    <div className="reservationMapScroll" role="region" aria-label="Mapa de reservas por hospedagem e data" tabIndex={0}>
+    {isPending&&<p role="status">Atualizando calendário…</p>}
+    <div className="reservationMapScroll" aria-busy={isPending} role="region" aria-label="Mapa de reservas por hospedagem e data" tabIndex={0}>
       <div className="reservationMapHeader" style={{gridTemplateColumns:gridTemplate}}>
         <div className="reservationMapRoomHeader">HOSPEDAGEM</div>
         {days.map(day=><div className={"reservationMapDayHead"+(dayKey(day)===dayKey(today)?" isToday":"")+(hoveredDay===dayKey(day)?" isHoveredDay":"")} key={dayKey(day)}>
