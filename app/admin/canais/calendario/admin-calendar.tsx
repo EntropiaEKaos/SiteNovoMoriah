@@ -213,7 +213,15 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   function canDrop(roomId:string,date:Date,event:Event|null){
     if(!event||event.kind!=="BOOKING"||event.status!=="CONFIRMED")return false;
     const duration=Math.max(1,diffDays(new Date(event.end),new Date(event.start)));
-    if(rooms.find(room=>room.id===roomId)?.sharedRoom)return true;
+    if(rooms.find(room=>room.id===roomId)?.sharedRoom){
+      const room=rooms.find(room=>room.id===roomId)!;
+      for(let offset=0;offset<duration;offset++){
+        const key=dayKey(new Date(date.getTime()+offset*DAY));
+        const entries=events.filter(e=>e.id!==event.id&&e.roomId===roomId&&e.start.slice(0,10)<=key&&e.end.slice(0,10)>key);
+        if(entries.some(e=>e.kind!=="BOOKING")||entries.reduce((n,e)=>n+Math.max(1,e.guests||1),0)+Math.max(1,event.guests||1)>room.bedCount)return false;
+      }
+      return true;
+    }
     for(let offset=0;offset<duration;offset++){
       const day=new Date(date.getTime()+offset*DAY);
       if(occupied(roomId,day,event.id))return false;
@@ -369,16 +377,27 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       {visibleRooms.length===0&&<div className="calendarEmptyState" role="status">Nenhuma hospedagem corresponde aos filtros. Limpe os filtros para voltar a visualizar o mapa.</div>}
       {visibleRooms.map(room=>{
         const roomEvents=visibleEvents.filter(event=>event.roomId===room.id).sort((a,b)=>a.start.localeCompare(b.start));
-        return <div className="reservationMapRow" style={{gridTemplateColumns:gridTemplate}} key={room.id}>
-          <div className="reservationMapRoom"><small>{room.roomNumber||"UNIDADE"}</small><strong>{room.name}</strong><span>até {room.capacity} hóspede(s)</span>{room.sharedRoom&&<button type="button" className="adminSecondaryAction" style={{marginTop:8,padding:"6px 9px",fontSize:11}} onClick={()=>{setDraftMode("BOOKING");setSelected(null);setMoveError("");setBookingError("");setDraft({mode:"BOOKING",roomId:room.id,checkIn:dayKey(today),checkOut:dayKey(new Date(today.getTime()+DAY))});}}>+ Nova reserva no hostel</button>}</div>
+        const laneEnds:number[]=[];
+        const lanes=new Map<string,number>();
+        for(const event of roomEvents){
+          const start=diffDays(new Date(event.start),rangeStart),end=diffDays(new Date(event.end),rangeStart);
+          let lane=laneEnds.findIndex(last=>last<=start);
+          if(lane<0)lane=laneEnds.length;
+          laneEnds[lane]=end;lanes.set(event.id,lane+1);
+        }
+        const laneCount=Math.max(2,laneEnds.length);
 
-          {days.map(day=>{
+        return <div className="reservationMapRow frontDeskLanes" style={{gridTemplateColumns:gridTemplate,gridTemplateRows:"repeat("+laneCount+",minmax(30px,auto))"}} key={room.id}>
+          <div className="reservationMapRoom" style={{gridRow:"1 / "+(laneCount+1),gridColumn:1}}><small>{room.roomNumber||"UNIDADE"}</small><strong>{room.name}</strong><span>até {room.capacity} hóspede(s)</span>{room.sharedRoom&&<button type="button" className="adminSecondaryAction" style={{marginTop:8,padding:"6px 9px",fontSize:11}} onClick={()=>{setDraftMode("BOOKING");setSelected(null);setMoveError("");setBookingError("");setDraft({mode:"BOOKING",roomId:room.id,checkIn:dayKey(rangeStart),checkOut:dayKey(new Date(rangeStart.getTime()+DAY))});}}>+ Nova reserva no hostel</button>}</div>
+
+          {days.map((day,dayIndex)=>{
             const isOccupied=occupied(room.id,day);
             const dropAllowed=canDrop(room.id,day,dragging);
             const keyValue=room.id+"|"+dayKey(day);
             return <button
               type="button"
               key={dayKey(day)}
+              style={{gridColumn:dayIndex+2,gridRow:"1 / "+(laneCount+1)}}
               className={"reservationMapCell reservationMapCellButton"+
                 (showOnlyAvailable&&!isOccupied?" isAvailableHighlighted":"")+
                 (selectionStart?.roomId===room.id&&selectionEnd&&dayKey(day)>=(selectionStart.date<selectionEnd?selectionStart.date:selectionEnd)&&dayKey(day)<=(selectionStart.date>selectionEnd?selectionStart.date:selectionEnd)?" isRangeSelecting":"")+
@@ -413,7 +432,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
               draggable={draggable}
               key={event.id}
               className={"reservationMapEvent "+eventClass(event)+(draggable?" isDraggable":"")}
-              style={{gridColumn:(start+2)+" / "+(end+2),gridRow:String(index%2+1)}}
+              style={{gridColumn:(start+2)+" / "+(end+2),gridRow:String(lanes.get(event.id)||1)}}
               title={`${event.guest||event.title} • ${event.room} • ${new Date(event.start).toLocaleDateString("pt-BR",{timeZone:"UTC"})} a ${new Date(event.end).toLocaleDateString("pt-BR",{timeZone:"UTC"})}`}
               aria-label={`Abrir ${event.guest||event.title}, ${event.room}, ${event.status}`}
               aria-controls={selected?.id===event.id?"frontDeskReservationDrawer":undefined} aria-expanded={selected?.id===event.id}
