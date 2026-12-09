@@ -183,21 +183,23 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   );
 
   const metrics=useMemo(()=>{
+    const roomIds=new Set(visibleRooms.map(room=>room.id));
+    const scopedEvents=events.filter(event=>roomIds.has(event.roomId)&&new Date(event.start)<rangeEnd&&new Date(event.end)>rangeStart);
     const occupied=new Set<string>();
-    for(const event of visibleEvents){
+    for(const event of scopedEvents){
       const start=Math.max(0,diffDays(new Date(event.start),rangeStart));
       const end=Math.min(days.length,diffDays(new Date(event.end),rangeStart));
       for(let index=start;index<end;index++)occupied.add(event.roomId+"|"+dayKey(days[index]));
     }
     const roomDays=Math.max(1,visibleRooms.length*days.length);
-    const bookings=visibleEvents.filter(event=>event.kind==="BOOKING");
+    const bookings=scopedEvents.filter(event=>event.kind==="BOOKING");
     return {
       occupancy:Math.round(occupied.size*100/roomDays),
       arrivals:bookings.filter(event=>new Date(event.start)>=rangeStart&&new Date(event.start)<rangeEnd).length,
       departures:bookings.filter(event=>new Date(event.end)>rangeStart&&new Date(event.end)<=rangeEnd).length,
-      manual:visibleEvents.filter(event=>event.kind==="MANUAL").length
+      manual:scopedEvents.filter(event=>event.kind==="MANUAL").length
     };
-  },[visibleEvents,visibleRooms.length,days,rangeStart,rangeEnd]);
+  },[events,visibleRooms,days,rangeStart,rangeEnd]);
 
   function navigate(date:Date,mode:ViewMode=view){
     if(isPending)return;
@@ -233,6 +235,8 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       setMoveError("O período selecionado possui ocupação ou bloqueio. Escolha datas livres.");
       return;
     }
+    if(isPending)return;
+    for(let t=new Date(begin+"T00:00:00Z").getTime();t<new Date(end+"T00:00:00Z").getTime();t+=DAY){if(occupied(roomId,new Date(t))){setMoveError("O período selecionado inclui um dia sem disponibilidade.");return;}}
     setMoveError("");setSelected(null);setBookingError("");
     setDraft({mode:draftMode,roomId,checkIn:begin,checkOut:end});
   }
@@ -249,14 +253,16 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   }
 
   function canDrop(roomId:string,date:Date,event:Event|null){
-    if(!event||event.kind!=="BOOKING"||event.status!=="CONFIRMED")return false;
+    if(!event||event.kind!=="BOOKING"||event.status!=="CONFIRMED"||event.bedAssignments?.length)return false;
     const duration=Math.max(1,diffDays(new Date(event.end),new Date(event.start)));
+    if(date<rangeStart||new Date(date.getTime()+duration*DAY)>rangeEnd)return false;
     if(rooms.find(room=>room.id===roomId)?.sharedRoom){
       const room=rooms.find(room=>room.id===roomId)!;
       for(let offset=0;offset<duration;offset++){
         const key=dayKey(new Date(date.getTime()+offset*DAY));
         const entries=events.filter(e=>e.id!==event.id&&e.roomId===roomId&&e.start.slice(0,10)<=key&&e.end.slice(0,10)>key);
         if(entries.some(e=>e.kind!=="BOOKING")||entries.reduce((n,e)=>n+Math.max(1,e.guests||1),0)+Math.max(1,event.guests||1)>room.bedCount)return false;
+        if(roomId===event.roomId&&eventBeds(event).some(b=>entries.some(e=>eventBeds(e).includes(b))))return false;
       }
       return true;
     }
@@ -270,6 +276,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   function dropBooking(roomId:string,date:Date){
     if(isPending||!dragging||!canDrop(roomId,date,dragging))return;
     const duration=Math.max(1,diffDays(new Date(dragging.end),new Date(dragging.start)));
+    if(!window.confirm("Mover a reserva? O servidor recalculará a tarifa e preservará os pagamentos registrados.")){setDragging(null);setDropKey("");return;}
     const checkIn=dayKey(date);
     const checkOut=dayKey(new Date(date.getTime()+duration*DAY));
     const form=new FormData();
@@ -335,6 +342,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
 
   return <section className={"reservationMap reservationMap50 calendarPremiumV7 "+(density==="compact"?"calendarDensityCompact ":"")+(isPending?" isSaving":"")}>
     <div className="calendarPremiumHero"><div><span className="calendarPremiumEyebrow">MORIAH · CENTRAL DE HOSPEDAGENS</span><h1>Calendário de reservas</h1><p>Reservas e disponibilidade do período selecionado.</p></div><div className="calendarPremiumHeroAside"><span className="calendarLiveDot"/> Painel operacional <strong>{visibleRooms.length} hospedagens</strong></div></div>
+    <div className="mobileCalendarQuickActions"><button type="button" onClick={()=>navigate(today,"7")}>Semana atual</button><button type="button" disabled={isPending||rooms.length===0} onClick={()=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");const room=visibleRooms[0]||rooms[0];const date=dayKey(rangeStart);setDraft({mode:"BOOKING",roomId:room.id,checkIn:date,checkOut:dayKey(new Date(rangeStart.getTime()+DAY))});}}>+ Nova reserva</button><a href="#mapa-de-camas">Mapa de leitos</a></div>
     <div className="reservationMapToolbar" aria-busy={isPending}>
       <div className="reservationMapNav" aria-label="Navegação do calendário">
         <button type="button" onClick={()=>move(-1)} aria-label="Período anterior" title="Período anterior">←</button>
@@ -388,7 +396,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
     </div>
 
     <div className="adminMetricStrip reservationMapMetrics">
-      <div><small>Ocupação do período</small><strong>{metrics.occupancy}%</strong></div>
+      <div><small>Dias com ocupação ou bloqueio</small><strong>{metrics.occupancy}%</strong></div>
       <div><small>Entradas</small><strong>{metrics.arrivals}</strong></div>
       <div><small>Saídas</small><strong>{metrics.departures}</strong></div>
       <div><small>Bloqueios manuais</small><strong>{metrics.manual}</strong></div>
