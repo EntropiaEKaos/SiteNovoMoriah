@@ -295,7 +295,8 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
 
   async function submitQuickMove(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(editSaving)return;
+    if(editSaving||bedSaving)return;
+    if(!window.confirm("Alterar o período ou hospedagem? A tarifa será recalculada; os pagamentos registrados serão preservados."))return;
     setEditSaving(true);setEditError("");
     try{
       await updateConfirmedBookingPlacement(new FormData(event.currentTarget));
@@ -588,14 +589,14 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         {selected.status==="CONFIRMED"&&<form action={calendarBookingStatus} onSubmit={event=>{if(!window.confirm("Cancelar esta reserva?"))event.preventDefault();}}><input type="hidden" name="id" value={selected.entityId}/><input type="hidden" name="status" value="CANCELLED"/><button className="danger">Cancelar reserva</button></form>}
       </div>}
 
-      {selected.kind==="BOOKING"&&selected.status==="CONFIRMED"&&!selected.bedAssignments?.length&&<form onSubmit={submitQuickMove} className="adminFormGrid cols3 calendarMoveForm">
-        <div className="span2 calendarQuickEditHeading"><strong>✦ Edição rápida no calendário</strong><small>Altere a hospedagem ou as datas sem sair do mapa. O servidor valida conflitos antes de salvar.</small></div>
-        <label>Hospedagem<select name="accommodationId" defaultValue={selected.roomId} required>{rooms.map(room=><option key={room.id} value={room.id}>{room.roomNumber?room.roomNumber+" • ":""}{room.name}</option>)}</select></label>
+      {selected.kind==="BOOKING"&&selected.status==="CONFIRMED"&&<form onSubmit={submitQuickMove} className="adminFormGrid cols3 calendarMoveForm">
+        <div className="span2 calendarQuickEditHeading"><strong>✦ Edição rápida no calendário</strong><small>{selected.bedAssignments?.length?"Altere as datas mantendo todos os leitos. Se alguma cama estiver ocupada, nenhuma alteração será salva. A tarifa será recalculada.":"Altere a hospedagem ou as datas sem sair do mapa. O servidor valida conflitos e recalcula a tarifa antes de salvar."}</small></div>
+        <label>Hospedagem<select name="accommodationId" defaultValue={selected.roomId} required>{rooms.filter(room=>!selected.bedAssignments?.length||room.id===selected.roomId).map(room=><option key={room.id} value={room.id}>{room.roomNumber?room.roomNumber+" • ":""}{room.name}</option>)}</select></label>
         <label>Nova entrada<input name="checkIn" type="date" required defaultValue={selected.start.slice(0,10)}/></label>
         <label>Nova saída<input name="checkOut" type="date" required defaultValue={selected.end.slice(0,10)}/></label>
         <input type="hidden" name="id" value={selected.entityId}/>
         {editError&&<div className="span2 adminPageNote" role="alert">{editError}</div>}
-        <button className="span2" disabled={editSaving||isPending}>{editSaving?"Validando disponibilidade…":"Salvar alteração no calendário"}</button>
+        <button className="span2" disabled={editSaving||bedSaving||isPending}>{editSaving?"Validando disponibilidade…":"Salvar alteração no calendário"}</button>
       </form>}
 
       {selected.kind==="MANUAL"&&<form action={deleteManualBlock} onSubmit={event=>{if(!window.confirm("Remover este bloqueio de disponibilidade?"))event.preventDefault();}} style={{marginTop:18}}><input type="hidden" name="id" value={selected.entityId}/><button className="danger">Remover bloqueio manual</button></form>}
