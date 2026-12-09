@@ -54,6 +54,7 @@ const sections=[
       ["Preço dinâmico","/admin/preco-dinamico",Gauge],
       ["Promoções","/admin/promocoes",Megaphone],
       ["Financeiro e relatórios","/admin/relatorios",BarChart3],
+      ["Indicadores gerenciais","/admin/indicadores",BarChart3],
       ["Roleta da sorte","/admin/roleta",Gift]
     ]
   },
