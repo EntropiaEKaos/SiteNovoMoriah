@@ -334,7 +334,7 @@ export async function updateConfirmedBookingPlacement(formData:FormData){
     if(current?.bedAssignments.length)throw new Error("Reserva coletiva com leitos atribuídos: alteração de período ou quarto ainda não disponível.");
     const sameRoom=booking.accommodationId===accommodationId;
     if(sameRoom&&booking.bedNumber!==null){
-      if(!room.sharedRoom||booking.bedNumber>room.bedCount)throw new Error("Cama atribuída incompatível com a hospedagem.");
+      if(!room.sharedRoom||booking.bedNumber>Math.ceil(room.bedCount/3)||!booking.bedLevel||!["BAIXA","MEDIA","ALTA"].includes(booking.bedLevel))throw new Error("Cama atribuída incompatível com a hospedagem.");
       const conflict=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId,OR:[{bedNumber:booking.bedNumber,bedLevel:booking.bedLevel},{bedAssignments:{some:{bedNumber:booking.bedNumber,bedLevel:booking.bedLevel}}}],status:{in:["CONFIRMED","CHECKED_IN"]},checkIn:{lt:checkOut},checkOut:{gt:checkIn}},select:{id:true}});
       if(conflict)throw new Error("A cama atribuída já está ocupada no novo período.");
     }
