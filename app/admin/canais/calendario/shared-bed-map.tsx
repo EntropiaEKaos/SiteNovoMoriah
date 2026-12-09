@@ -4,7 +4,7 @@ import {useEffect,useMemo,useState} from "react";
 import styles from "./shared-bed-map.module.css";
 
 type Room={id:string;name:string;roomNumber:string|null;bedCount:number;sharedRoom:boolean};
-type Event={id:string;entityId:string;roomId:string;kind:string;start:string;end:string;guest:string|null;title:string;bedNumber?:number|null;bedLevel?:string|null};
+type Event={id:string;entityId:string;roomId:string;kind:string;start:string;end:string;guest:string|null;title:string;bedNumber?:number|null;bedLevel?:string|null;guests?:number|null;bedAssignments?:{bedNumber:number;bedLevel:string}[]};
 const datePart=(value:string)=>value.slice(0,10);
 const level=(value:string|null|undefined)=>value==="BAIXA"?"Baixa":value==="MEDIA"?"Média":value==="ALTA"?"Alta":"Não informada";
 const isoToday=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
@@ -22,15 +22,23 @@ export default function SharedBedMap({rooms,events,from,to}:{rooms:Room[];events
   const room=shared.find(item=>item.id===selectedRoom)||shared[0];
   const entries=events.filter(event=>room&&event.roomId===room.id&&datePart(event.start)<=day&&datePart(event.end)>day);
   const bookings=entries.filter(event=>event.kind==="BOOKING");
-  const unassigned=bookings.filter(event=>!event.bedNumber);
   const blocks=entries.filter(event=>event.kind!=="BOOKING");
   const bunkCount=room?Math.ceil(room.bedCount/3):0;
-  const legacy=bookings.filter(event=>event.bedNumber&&event.bedNumber>bunkCount);
-  const occupiedKeys=new Set(bookings.filter(event=>event.bedNumber&&event.bedNumber<=bunkCount&&event.bedLevel).map(event=>event.bedNumber+":"+event.bedLevel));
+  const validKeys=new Set(Array.from({length:room?.bedCount||0},(_,i)=>(Math.floor(i/3)+1)+":"+["BAIXA","MEDIA","ALTA"][i%3]));
+  const keys=(event:Event)=>{
+    const result=new Set((event.bedAssignments||[]).map(b=>b.bedNumber+":"+b.bedLevel));
+    if(event.bedNumber&&event.bedLevel)result.add(event.bedNumber+":"+event.bedLevel);
+    return [...result];
+  };
+  const legacy=bookings.filter(event=>keys(event).some(key=>!validKeys.has(key)));
+  const unassigned=bookings.filter(event=>keys(event).filter(key=>validKeys.has(key)).length<Math.max(1,event.guests||1));
+  const assignments=bookings.flatMap(event=>keys(event).filter(key=>validKeys.has(key)));
+  const occupiedKeys=new Set(assignments);
+  const duplicates=assignments.length>occupiedKeys.size;
   const occupiedCount=occupiedKeys.size;
   const chosen=Math.min(Math.max(1,selectedBed),bunkCount);
-  const assigned=bookings.filter(event=>event.bedNumber===chosen&&event.bedLevel===selectedLevel);
-  const uncertain=unassigned.length>0||blocks.length>0||legacy.length>0;
+  const assigned=bookings.filter(event=>keys(event).includes(chosen+":"+selectedLevel));
+  const uncertain=unassigned.length>0||blocks.length>0||legacy.length>0||duplicates||bookings.reduce((n,e)=>n+Math.max(1,e.guests||1),0)>=(room?.bedCount||0);
   if(!room)return null;
   return <section className={styles.panel} aria-label="Mapa de camas dos quartos compartilhados" id="mapa-de-camas">
     <header className={styles.header}>
@@ -49,12 +57,12 @@ export default function SharedBedMap({rooms,events,from,to}:{rooms:Room[];events
       <div><strong>{Math.max(0,room.bedCount-occupiedCount)}</strong><span>Sem atribuição</span></div>
     </div>
     <div className={styles.legend} aria-label="Legenda"><span><i className={styles.free}/> Sem atribuição</span><span><i className={styles.busy}/> Ocupada</span><span><i className={styles.chosen}/> Selecionada</span>{uncertain&&<span><i className={styles.warning}/> Conferir</span>}</div>
-    {uncertain&&<div className={styles.alert} role="status"><strong>Conferência necessária.</strong> {unassigned.length>0?`${unassigned.length} reserva(s) ainda não têm cama definida. `:""}{legacy.length>0?`${legacy.length} reserva(s) usam numeração antiga e exigem conferência. `:""}{blocks.length>0?"Há bloqueios ou holds no quarto. ":""}A ausência de atribuição não garante disponibilidade real.</div>}
+    {uncertain&&<div className={styles.alert} role="status"><strong>Conferência necessária.</strong> {unassigned.length>0?`${unassigned.length} reserva(s) têm leitos pendentes. `:""}{legacy.length>0?`${legacy.length} reserva(s) usam numeração antiga e exigem conferência. `:""}{blocks.length>0?"Há bloqueios ou holds no quarto. ":""}{duplicates?"Existem leitos atribuídos a mais de uma reserva. ":""}A ausência de atribuição não garante disponibilidade real.</div>}
     <div className={styles.layout}>
       <div className={styles.cabin}>
         <div className={styles.cabinTop}><span>QUARTO {room.roomNumber||room.name}</span><span>{room.bedCount} LEITOS</span></div>
         <div className={styles.seatGrid}>
-          {Array.from({length:Math.min(bunkCount,100)},(_,index)=>{const number=index+1;return <div key={number} style={{display:"flex",flexDirection:"column",gap:6,padding:8,border:"1px solid #cbd5e1",borderRadius:10}}><strong>Triliche {String(number).padStart(2,"0")}</strong>{(["BAIXA","MEDIA","ALTA"] as const).map(height=>{const occupied=occupiedKeys.has(number+":"+height);const active=chosen===number&&selectedLevel===height;return <button key={height} type="button" aria-pressed={active} aria-label={`Triliche ${number} ${level(height)}: ${occupied?"ocupado":uncertain?"conferir":"sem atribuição"}`} onClick={()=>{setSelectedBed(number);setSelectedLevel(height)}} className={[styles.seat,occupied?styles.seatBusy:uncertain?styles.seatUncertain:styles.seatFree,active?styles.seatActive:""].join(" ")}><strong>{level(height)}</strong><small>{occupied?"OCUPADO":uncertain?"CONFERIR":"SEM ATRIB."}</small></button>})}</div>})}
+          {Array.from({length:Math.min(bunkCount,100)},(_,index)=>{const number=index+1;return <div key={number} style={{display:"flex",flexDirection:"column",gap:6,padding:8,border:"1px solid #cbd5e1",borderRadius:10}}><strong>Triliche {String(number).padStart(2,"0")}</strong>{(["BAIXA","MEDIA","ALTA"] as const).filter(height=>validKeys.has(number+":"+height)).map(height=>{const occupied=occupiedKeys.has(number+":"+height);const active=chosen===number&&selectedLevel===height;return <button key={height} type="button" aria-pressed={active} aria-label={`Triliche ${number} ${level(height)}: ${occupied?"ocupado":uncertain?"conferir":"sem atribuição"}`} onClick={()=>{setSelectedBed(number);setSelectedLevel(height)}} className={[styles.seat,occupied?styles.seatBusy:uncertain?styles.seatUncertain:styles.seatFree,active?styles.seatActive:""].join(" ")}><strong>{level(height)}</strong><small>{occupied?"OCUPADO":uncertain?"CONFERIR":"SEM ATRIB."}</small></button>})}</div>})}
         </div>
         {bunkCount>100&&<p>Exibindo os primeiros 100 triliches.</p>}
         <div className={styles.cabinFoot}>Clique em uma altura do triliche para consultar a reserva.</div>
@@ -64,7 +72,7 @@ export default function SharedBedMap({rooms,events,from,to}:{rooms:Room[];events
         <div className={styles.detailNumber}>{String(chosen).padStart(2,"0")}</div>
         <h3>Triliche {chosen} · {level(selectedLevel)}</h3>
         <span className={assigned.length?styles.statusBusy:styles.statusFree}>{assigned.length?"Ocupada":uncertain?"Conferir disponibilidade":"Sem reserva atribuída"}</span>
-        {assigned.length?assigned.map(event=><div className={styles.booking} key={event.id}><span>Hóspede</span><strong>{event.guest||event.title}</strong><span>Altura</span><strong>{level(event.bedLevel)}</strong><span>Período</span><strong>{datePart(event.start).split("-").reverse().join("/")} a {datePart(event.end).split("-").reverse().join("/")}</strong><Link className={styles.primary} href={"/admin/reservas/"+event.entityId}>Abrir reserva e editar cama →</Link></div>):<div className={styles.booking}><p>Não há reserva com esta cama atribuída na data selecionada.</p>{uncertain&&<p>Existem reservas sem cama ou bloqueios que exigem conferência.</p>}<Link href="/admin/reservas" className={styles.primary}>Consultar reservas →</Link></div>}
+        {assigned.length?assigned.map(event=><div className={styles.booking} key={event.id}><span>{(event.guests||1)>1?"Titular do grupo":"Hóspede"}</span><strong>{event.guest||event.title}</strong>{(event.guests||1)>1&&<span>{event.guests} hóspedes na reserva</span>}<span>Altura</span><strong>{level(selectedLevel)}</strong><span>Período</span><strong>{datePart(event.start).split("-").reverse().join("/")} a {datePart(event.end).split("-").reverse().join("/")}</strong><Link className={styles.primary} href={"/admin/reservas/"+event.entityId}>Abrir reserva e editar cama →</Link></div>):<div className={styles.booking}><p>Não há reserva com esta cama atribuída na data selecionada.</p>{uncertain&&<p>Existem reservas sem cama ou bloqueios que exigem conferência.</p>}<Link href="/admin/reservas" className={styles.primary}>Consultar reservas →</Link></div>}
         <p className={styles.hint}>Para atribuir ou trocar uma cama, abra a reserva, escolha o número e a altura e salve. O sistema valida conflitos no servidor.</p>
       </aside>
     </div>
