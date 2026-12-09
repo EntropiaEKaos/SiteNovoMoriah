@@ -117,6 +117,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
     if(!selected||moveBeds.length!==selected.guests||bedSaving||editSaving||isPending)return;
     const form=new FormData();
     form.set("id",selected.entityId);
+    form.set("expectedBedKeys",JSON.stringify(eventBeds(selected).sort()));
     moveBeds.forEach(key=>form.append("bedKeys",key));
     setBedSaving(true);setBedError("");
     try{
@@ -140,11 +141,15 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
     if(!drawerKey)return;
     activeTrigger.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
     drawerRef.current?.focus({preventScroll:true});
+    return ()=>{activeTrigger.current?.focus({preventScroll:true});};
+  },[drawerKey]);
+  useEffect(()=>{
+    if(!drawerKey)return;
     const onKey=(event:KeyboardEvent)=>{
       if(event.key==="Escape"&&!bookingSaving&&!editSaving&&!bedSaving){setSelected(null);setDraft(null);}
     };
     document.addEventListener("keydown",onKey);
-    return ()=>{document.removeEventListener("keydown",onKey);activeTrigger.current?.focus({preventScroll:true});};
+    return ()=>document.removeEventListener("keydown",onKey);
   },[drawerKey,bookingSaving,editSaving,bedSaving]);
   useEffect(()=>{
     if(selected&&!events.some(event=>event.id===selected.id))setSelected(null);
