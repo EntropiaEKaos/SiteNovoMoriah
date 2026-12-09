@@ -102,22 +102,28 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   const [moveError,setMoveError]=useState("");
   const [editError,setEditError]=useState("");
   const [editSaving,setEditSaving]=useState(false);
-  const [moveBed,setMoveBed]=useState("");
+  const [moveBeds,setMoveBeds]=useState<string[]>([]);
   const [bedSaving,setBedSaving]=useState(false);
   const [bedError,setBedError]=useState("");
   const selectedRoom=rooms.find(r=>r.id===selected?.roomId);
-  useEffect(()=>{setMoveBed("");setBedError("");},[selected?.id]);
+  useEffect(()=>{
+    setMoveBeds(selected?eventBeds(selected).filter(key=>{
+      const [n,l]=key.split(":");
+      return Number.isInteger(Number(n))&&Number(n)>0&&["BAIXA","MEDIA","ALTA"].includes(l)&&((Number(n)-1)*3+["BAIXA","MEDIA","ALTA"].indexOf(l)+1)<=(selectedRoom?.bedCount||0);
+    }):[]);
+    setBedError("");
+  },[selected?.id]);
   async function submitBedChange(){
-    if(!selected||!moveBed||bedSaving||editSaving||isPending)return;
-    const [number,level]=moveBed.split(":");
+    if(!selected||moveBeds.length!==selected.guests||bedSaving||editSaving||isPending)return;
     const form=new FormData();
-    form.set("id",selected.entityId);form.set("bedNumber",number);form.set("bedLevel",level);
+    form.set("id",selected.entityId);
+    moveBeds.forEach(key=>form.append("bedKeys",key));
     setBedSaving(true);setBedError("");
     try{
       const result=await changeCalendarBed(form);
-      if(!result.ok){setBedError(result.message||"Não foi possível trocar a cama.");return;}
-      setSelected(null);setMoveBed("");router.refresh();
-    }catch{setBedError("Não foi possível trocar a cama. Atualize e tente novamente.");}
+      if(!result.ok){setBedError(result.message||"Não foi possível trocar os leitos.");return;}
+      setSelected(null);setMoveBeds([]);router.refresh();
+    }catch{setBedError("Não foi possível trocar os leitos. Atualize e tente novamente.");}
     finally{setBedSaving(false);}
   }
 
@@ -558,21 +564,21 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       {selected.bedAssignments?.length?<div className="adminPageNote"><strong>Leitos do grupo</strong><p>{selected.bedAssignments.map(b=>"Triliche "+b.bedNumber+" · "+b.bedLevel).join(" / ")}</p></div>:null}
       {selected.notes&&<div className="adminPageNote">{selected.notes}</div>}
       {selected.kind==="BOOKING"&&selectedRoom?.sharedRoom&&["CONFIRMED","CHECKED_IN"].includes(selected.status)&&<section className="hostelQuickPicker">
-        <h3>{selected.bedNumber?"Trocar leito":"Atribuir leito"}</h3>
-        {selected.guests!==1?<p>Reserva de grupo: os leitos atribuídos aparecem acima. A edição coletiva será habilitada após validação.</p>:<>
-          <p>Escolha o novo leito. O servidor confirma a disponibilidade de toda a estadia antes de salvar.</p>
-          {selected.start.slice(0,10)<initialDate||selected.end.slice(0,10)>dayKey(rangeEnd)?<p>Parte da estadia está fora do período visível. A disponibilidade será conferida no servidor.</p>:null}
-          <div className="hostelQuickGrid">{Array.from({length:selectedRoom.bedCount},(_,index)=>{
-            const number=Math.floor(index/3)+1,level=["BAIXA","MEDIA","ALTA"][index%3],key=number+":"+level;
-            const mine=selected.bedNumber===number&&selected.bedLevel===level;
-            const conflict=events.some(e=>e.id!==selected.id&&e.roomId===selected.roomId&&e.kind==="BOOKING"&&eventHasBed(e,number,level)&&e.start.slice(0,10)<selected.end.slice(0,10)&&e.end.slice(0,10)>selected.start.slice(0,10));
-            return <button type="button" key={key} disabled={mine||conflict||bedSaving} aria-pressed={moveBed===key} onClick={()=>{setMoveBed(key);setBedError("");}}>{String(number).padStart(2,"0")} · {["Baixa","Média","Alta"][index%3]}<small>{mine?"Atual":conflict?"Ocupado":moveBed===key?"Selecionado":"A conferir"}</small></button>
-          })}</div>
-          {bedError&&<p role="alert">{bedError}</p>}
-          <button type="button" className="adminPrimaryAction" disabled={!moveBed||bedSaving||editSaving||isPending} onClick={submitBedChange}>{bedSaving?"Validando leito…":"Confirmar leito"}</button>
-        </>}
+        <h3>Gerenciar leitos ({moveBeds.length}/{selected.guests||1})</h3>
+        <p>As camas atuais começam selecionadas. Desmarque as que deseja liberar e escolha as substitutas. Nenhuma alteração será feita até confirmar.</p>
+        {selected.start.slice(0,10)<initialDate||selected.end.slice(0,10)>dayKey(rangeEnd)?<p>Parte da estadia está fora do período visível. O servidor conferirá todas as noites.</p>:null}
+        <div className="hostelQuickGrid">{Array.from({length:selectedRoom.bedCount},(_,index)=>{
+          const number=Math.floor(index/3)+1,level=["BAIXA","MEDIA","ALTA"][index%3],key=number+":"+level;
+          const mine=eventHasBed(selected,number,level);
+          const chosen=moveBeds.includes(key);
+          const conflict=events.some(e=>e.id!==selected.id&&e.roomId===selected.roomId&&e.kind==="BOOKING"&&eventHasBed(e,number,level)&&e.start.slice(0,10)<selected.end.slice(0,10)&&e.end.slice(0,10)>selected.start.slice(0,10));
+          return <button type="button" key={key} disabled={(!chosen&&(conflict||moveBeds.length>=(selected.guests||1)))||bedSaving||editSaving} aria-pressed={chosen} onClick={()=>{setMoveBeds(old=>old.includes(key)?old.filter(b=>b!==key):old.length<(selected.guests||1)?[...old,key]:old);setBedError("");}}>{String(number).padStart(2,"0")} · {["Baixa","Média","Alta"][index%3]}<small>{conflict?"Conflito":chosen?(mine?"Atual · manter":"Selecionado"):mine?"Liberar":"A conferir"}</small></button>
+        })}</div>
+        {bedError&&<p role="alert">{bedError}</p>}
+        {moveBeds.length!==selected.guests&&<p role="status">Selecione exatamente {selected.guests} leito(s) para confirmar.</p>}
+        <button type="button" disabled={bedSaving||editSaving} onClick={()=>setMoveBeds([])}>Limpar seleção</button>
+        <button type="button" className="adminPrimaryAction" disabled={moveBeds.length!==selected.guests||bedSaving||editSaving||isPending} onClick={submitBedChange}>{bedSaving?"Validando leitos…":"Confirmar leitos"}</button>
       </section>}
-
 
       {selected.kind==="BOOKING"&&<div className="calendarQuickCommands">
         <Link className="highlight" href={"/admin/reservas/"+selected.entityId}>Abrir ficha completa →</Link>
