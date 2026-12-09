@@ -28,7 +28,8 @@ async function assertInventoryFree(
   start:Date,
   end:Date,
   excludeBookingId?:string,
-  requestedGuests=1
+  requestedGuests=1,
+  wholeRoom=false
 ){
   // The lock function returns PostgreSQL void, which Prisma cannot deserialize as a query column.
   // Select a numeric sentinel while retaining the transaction-scoped advisory lock.
@@ -75,8 +76,9 @@ async function assertInventoryFree(
   ]);
 
   if(!room?.active)throw new Error("Hospedagem inativa ou inexistente.");
-  if(external||manual)throw new Error("O período conflita com reserva, canal, hold ou bloqueio manual.");
+  if(external||manual||(wholeRoom&&(internal.length||holds.length)))throw new Error("O período conflita com reserva, canal, hold ou bloqueio manual.");
 
+  if(wholeRoom)return;
   if(!room.sharedRoom){
     if(requestedGuests>room.capacity||internal.length||holds.length){
       throw new Error("O período conflita com reserva, canal, hold ou bloqueio manual.");
@@ -118,7 +120,7 @@ export async function createManualBlock(formData:FormData){
   if(sync.failures)throw new Error("Não foi possível atualizar todos os canais antes do bloqueio.");
 
   await prisma.$transaction(async tx=>{
-    await assertInventoryFree(tx,accommodationId,startsAt,endsAt);
+    await assertInventoryFree(tx,accommodationId,startsAt,endsAt,undefined,1,true);
     await tx.manualInventoryBlock.create({
       data:{accommodationId,startsAt,endsAt,reason,notes}
     });
@@ -275,6 +277,11 @@ export async function changeCalendarBed(formData:FormData):Promise<{ok:boolean;m
       await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${roomId}))`;
       const booking=await tx.bookingLead.findUnique({where:{id},select:{accommodationId:true,status:true,guests:true,checkIn:true,checkOut:true,bedNumber:true,bedLevel:true,bedAssignments:{select:{bedNumber:true,bedLevel:true}},accommodation:{select:{sharedRoom:true,bedCount:true,active:true}}}});
       if(!booking||booking.accommodationId!==roomId||!["CONFIRMED","CHECKED_IN"].includes(booking.status)||!booking.checkIn||!booking.checkOut||!booking.accommodation?.active||!booking.accommodation.sharedRoom)throw new Error("Somente reservas ativas do hostel podem trocar de cama.");
+      if(formData.has("expectedBedKeys")){
+        const currentKeys=new Set(booking.bedAssignments.map(b=>b.bedNumber+":"+b.bedLevel));
+        if(booking.bedNumber&&booking.bedLevel)currentKeys.add(booking.bedNumber+":"+booking.bedLevel);
+        if(String(formData.get("expectedBedKeys"))!==JSON.stringify([...currentKeys].sort()))throw new Error("A reserva mudou. Atualize o calendário e tente novamente.");
+      }
       const beds=parseBedKeys(keys,booking.accommodation.bedCount,booking.guests);
       for(const bed of beds){
         const conflict=await tx.bookingLead.findFirst({where:{id:{not:id},accommodationId:roomId,OR:[{bedNumber:bed.number,bedLevel:bed.level},{bedAssignments:{some:{bedNumber:bed.number,bedLevel:bed.level}}}],status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}},select:{id:true}});
