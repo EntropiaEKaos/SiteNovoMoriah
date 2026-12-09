@@ -169,6 +169,16 @@ async function createMapBookingInternal(formData:FormData){
 
   await prisma.$transaction(async tx=>{
     await assertInventoryFree(tx,accommodationId,checkIn,checkOut,undefined,guests);
+    const bedNumberRaw=String(formData.get("bedNumber")||"");
+    const bedLevelRaw=String(formData.get("bedLevel")||"");
+    const bedNumber=bedNumberRaw?Number(bedNumberRaw):null;
+    const bedLevel=bedLevelRaw||null;
+    if(bedNumber!==null||bedLevel!==null){
+      if(!room.sharedRoom||guests!==1||bedNumber===null||!Number.isInteger(bedNumber)||bedNumber<1||!bedLevel||!["BAIXA","MEDIA","ALTA"].includes(bedLevel)||((bedNumber-1)*3+["BAIXA","MEDIA","ALTA"].indexOf(bedLevel)+1)>room.bedCount)throw new Error("Selecione um leito válido para um hóspede.");
+      const conflict=await tx.bookingLead.findFirst({where:{accommodationId,bedNumber,bedLevel,status:{in:["CONFIRMED","CHECKED_IN"]},checkIn:{lt:checkOut},checkOut:{gt:checkIn}},select:{id:true}});
+      if(conflict)throw new Error("Este leito já está ocupado no período.");
+    }
+
 
     let guest=await tx.guest.findFirst({
       where:{name,phone},
@@ -194,6 +204,7 @@ async function createMapBookingInternal(formData:FormData){
         checkOut,
         status:"CONFIRMED",
         source:"ADMIN_MAP",
+        bedNumber,bedLevel,
         internalNotes,
         quotedTotalCents:quote.totalCents,
         quotedCurrency:quote.currency,
@@ -239,7 +250,8 @@ export async function createMapBooking(formData:FormData):Promise<{ok:boolean;me
       "Não foi possível atualizar todos os canais antes da reserva.",
       "Não há tarifa vendável para o período.",
       "O período conflita com reserva, canal, hold ou bloqueio manual.",
-      "Não há camas suficientes disponíveis para este período."
+      "Não há camas suficientes disponíveis para este período.",
+      "Selecione um leito válido para um hóspede.","Este leito já está ocupado no período."
     ];
     return {ok:false,message:known.includes(message)?message:"Erro interno ao salvar a reserva. Consulte os logs do servidor."};
   }
