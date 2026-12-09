@@ -221,3 +221,24 @@
  .adminRevamp .adminMobileDock{background:#142a35;color:#b9c9d3;border-color:#344b57}
  .adminRevamp .adminMobileDock :is(a[aria-current="page"],button[aria-expanded="true"]){background:#234d48;color:#a6e6d4}
 }
+
+/* Compact mobile calendar presentation */
+.mobileCalendarQuickActions{display:none}
+@media(max-width:760px){
+ .adminRevamp .mobileCalendarQuickActions{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px}
+ .adminRevamp .mobileCalendarQuickActions :is(button,a){flex:1 1 90px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;border:1px solid #c8dcd5;border-radius:8px;background:#edf7f2;color:#146253;font-weight:700;font-size:12px;text-decoration:none;text-align:center}
+ .adminRevamp .calendarPremiumV7 .calendarPremiumHero{padding:16px;gap:8px}
+ .adminRevamp .calendarPremiumV7 .calendarPremiumHero h1{font-size:24px;line-height:1.18}
+ .adminRevamp .calendarPremiumV7 .reservationMapToolbar{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+ .adminRevamp .calendarPremiumV7 .reservationMapToolbar :is(input,select){min-width:0;max-width:100%;font-size:16px;min-height:44px}
+ .adminRevamp .calendarPremiumV7 .reservationMapSearch{flex:1 1 100%}
+ .adminRevamp .calendarPremiumV7 .reservationMapNav,.adminRevamp .calendarPremiumV7 .reservationMapViews{flex:1 1 auto}
+ .adminRevamp .calendarPremiumV7 .reservationMapToolbar button{min-height:44px}
+ .adminRevamp .calendarPremiumV7 .reservationMapMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .adminRevamp .calendarPremiumV7 .reservationMapScroll{overflow:auto;max-width:calc(100% - 16px);overscroll-behavior-inline:contain}
+ .adminRevamp .calendarPremiumV7 .reservationMapRoom,.adminRevamp .calendarPremiumV7 .reservationMapRoomHeader{position:sticky;left:0;z-index:5;background:#f5f8fa;color:#223b49;box-shadow:2px 0 5px #1f394215}
+ .adminRevamp .calendarPremiumV7 .reservationMapRoom button{min-height:44px}
+ .adminRevamp .calendarPremiumV7 .calendarEnhancedToolbar{padding:12px;gap:8px}
+ .adminRevamp .calendarPremiumV7 .calendarDirectCommandBar p,.adminRevamp .calendarPremiumV7 .reservationMapHint{display:none}
+ .adminRevamp .calendarPremiumV7 .frontDeskDrawer{z-index:220}
+}
