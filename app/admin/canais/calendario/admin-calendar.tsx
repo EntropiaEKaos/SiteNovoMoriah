@@ -31,6 +31,7 @@ type Event={
   notes:string|null;
   bedNumber?:number|null;
   bedLevel?:string|null;
+  bedAssignments?:{bedNumber:number;bedLevel:string}[];
 };
 
 type Room={
@@ -57,6 +58,15 @@ const dayKey=(date:Date)=>date.toISOString().slice(0,10);
 const diffDays=(a:Date,b:Date)=>Math.floor((utcDay(a).getTime()-utcDay(b).getTime())/DAY);
 const money=(value:number|null,currency:string)=>value==null?null:(value/100).toLocaleString("pt-BR",{style:"currency",currency});
 
+function eventBeds(event:Event){
+  const keys=new Set((event.bedAssignments||[]).map(b=>b.bedNumber+":"+b.bedLevel));
+  if(event.bedNumber&&event.bedLevel)keys.add(event.bedNumber+":"+event.bedLevel);
+  return [...keys];
+}
+function eventHasBed(event:Event,number:number,level:string){
+  return eventBeds(event).includes(number+":"+level);
+}
+
 function eventClass(event:Event){
   if(event.kind==="MANUAL")return "isManual";
   if(event.kind==="HOLD")return "isHold";
@@ -81,10 +91,10 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   const [draftIn,setDraftIn]=useState("");
   const [draftOut,setDraftOut]=useState("");
   const [draftGuests,setDraftGuests]=useState(1);
-  const [draftBed,setDraftBed]=useState("");
+  const [draftBeds,setDraftBeds]=useState<string[]>([]);
   const [expandedHostels,setExpandedHostels]=useState<string[]>([]);
   useEffect(()=>{
-    if(draft){setDraftRoom(draft.roomId);setDraftIn(draft.checkIn);setDraftOut(draft.checkOut);setDraftGuests(1);setDraftBed(draft.preferredBed||"");}
+    if(draft){setDraftRoom(draft.roomId);setDraftIn(draft.checkIn);setDraftOut(draft.checkOut);setDraftGuests(1);setDraftBeds(draft.preferredBed?[draft.preferredBed]:[]);}
   },[draft]);
   const [draftMode,setDraftMode]=useState<"BOOKING"|"BLOCK">("BOOKING");
   const [dragging,setDragging]=useState<Event|null>(null);
@@ -448,7 +458,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
             const start=Math.max(0,diffDays(new Date(event.start),rangeStart));
             const end=Math.min(days.length,diffDays(new Date(event.end),rangeStart));
             if(end<=start)return null;
-            const draggable=event.kind==="BOOKING"&&event.status==="CONFIRMED";
+            const draggable=event.kind==="BOOKING"&&event.status==="CONFIRMED"&&!event.bedAssignments?.length;
             return <button
               type="button"
               draggable={draggable}
@@ -462,7 +472,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
               onDragEnd={()=>{setDragging(null);setDropKey("");}}
               onClick={()=>{setDraft(null);setEditError("");setSelected(event);}}
             >
-              <b>{event.guest||event.title}</b>{event.bedNumber&&<small>Cama {event.bedNumber} • {event.bedLevel==="BAIXA"?"Baixa":event.bedLevel==="MEDIA"?"Média":"Alta"}</small>}<small>{event.kind==="BOOKING"?event.status:event.source}</small>
+              <b>{event.guest||event.title}</b>{event.bedAssignments?.length? <small>{event.bedAssignments.length} leitos atribuídos</small>:null}{event.bedNumber&&<small>Cama {event.bedNumber} • {event.bedLevel==="BAIXA"?"Baixa":event.bedLevel==="MEDIA"?"Média":"Alta"}</small>}<small>{event.kind==="BOOKING"?event.status:event.source}</small>
             </button>;
           })}
         </div>
@@ -476,8 +486,8 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
               {days.map(day=>{
                 const date=dayKey(day);
                 const entries=events.filter(e=>e.roomId===room.id&&e.start.slice(0,10)<=date&&e.end.slice(0,10)>date);
-                const assigned=entries.filter(e=>e.kind==="BOOKING"&&e.bedNumber===number&&e.bedLevel===level);
-                const pending=entries.some(e=>e.kind!=="BOOKING"||!e.bedNumber||!e.bedLevel||e.bedNumber>Math.ceil(room.bedCount/3)||(e.guests||1)>1);
+                const assigned=entries.filter(e=>e.kind==="BOOKING"&&eventHasBed(e,number,level));
+                const pending=entries.some(e=>e.kind!=="BOOKING"||eventBeds(e).filter(key=>{const [n,l]=key.split(":");return Number(n)>0&&["BAIXA","MEDIA","ALTA"].includes(l)&&((Number(n)-1)*3+["BAIXA","MEDIA","ALTA"].indexOf(l)+1)<=room.bedCount;}).length<(e.guests||1));
                 const full=entries.reduce((sum,e)=>sum+(e.kind==="BOOKING"?Math.max(1,e.guests||1):0),0)>=room.bedCount;
                 const uncertain=pending||full;
                 return <button type="button" key={date} className={"hostelTimelineCell "+(assigned.length?"hostelTaken":uncertain?"hostelReview":"hostelOpen")} aria-label={label+", "+dateLabel(day)+": "+(assigned.length>1?"Conflito de atribuição":assigned.length?"Ocupado":uncertain?"Conferir":"Sem atribuição")} title={assigned.map(e=>e.guest||e.title).join(" / ")|| (uncertain?"Conferir disponibilidade":"Sem atribuição")} onClick={()=>{if(assigned.length===1){setDraft(null);setSelected(assigned[0]);setEditError("");}else if(assigned.length>1){setMoveError("Há mais de uma reserva atribuída ao mesmo leito. Confira as reservas.");}else if(uncertain){setMoveError("Confira reservas sem atribuição, lotação ou bloqueios antes de escolher este leito.");}else{setDraftMode("BOOKING");setSelected(null);setBookingError("");setDraft({mode:"BOOKING",roomId:room.id,checkIn:date,checkOut:dayKey(new Date(day.getTime()+DAY)),preferredBed:number+":"+level});}}}>{assigned.length>1?"Conflito":assigned.length?"Ocup.":uncertain?"Conferir":"—"}</button>;
@@ -498,27 +508,29 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       </div>
 
       {draft.mode==="BOOKING"?<form onSubmit={submitMapBooking} className="adminFormGrid cols3">
-        <label>Hospedagem<select name="accommodationId" value={draftRoom||draft.roomId} onChange={e=>{setDraftRoom(e.target.value);setDraftBed("")}} required>{rooms.map(room=><option key={room.id} value={room.id}>{room.roomNumber?room.roomNumber+" • ":""}{room.name}</option>)}</select></label>
-        <label>Entrada<input name="checkIn" type="date" value={draftIn||draft.checkIn} onChange={e=>{setDraftIn(e.target.value);setDraftBed("")}} required/></label>
-        <label>Saída<input name="checkOut" type="date" value={draftOut||draft.checkOut} onChange={e=>{setDraftOut(e.target.value);setDraftBed("")}} required/></label>
+        <label>Hospedagem<select name="accommodationId" value={draftRoom||draft.roomId} onChange={e=>{setDraftRoom(e.target.value);setDraftBeds([])}} required>{rooms.map(room=><option key={room.id} value={room.id}>{room.roomNumber?room.roomNumber+" • ":""}{room.name}</option>)}</select></label>
+        <label>Entrada<input name="checkIn" type="date" value={draftIn||draft.checkIn} onChange={e=>{setDraftIn(e.target.value);setDraftBeds([])}} required/></label>
+        <label>Saída<input name="checkOut" type="date" value={draftOut||draft.checkOut} onChange={e=>{setDraftOut(e.target.value);setDraftBeds([])}} required/></label>
         <label className="span2">Nome do hóspede<input name="name" required autoComplete="name"/></label>
-        <label>Hóspedes<input name="guests" type="number" min="1" max="50" value={draftGuests} onChange={e=>{setDraftGuests(Number(e.target.value));setDraftBed("")}} required/></label>
+        <label>Hóspedes<input name="guests" type="number" min="1" max="50" value={draftGuests} onChange={e=>{setDraftGuests(Number(e.target.value));setDraftBeds([])}} required/></label>
         {rooms.find(r=>r.id===(draftRoom||draft.roomId))?.sharedRoom&&<div className="span2 hostelQuickPicker">
-          <strong>Escolha o leito</strong>
-          {draftGuests!==1?<p>Reserva de grupo: a capacidade será validada; atribuição individual precisa de conferência na ficha.</p>:<><p>Selecione um triliche e a altura. A disponibilidade será confirmada no servidor.</p>
-          {draftIn>=initialDate&&draftOut<=dayKey(rangeEnd)&&draftIn<draftOut? <div className="hostelQuickGrid">{Array.from({length:rooms.find(r=>r.id===(draftRoom||draft.roomId))?.bedCount||0},(_,index)=>{
+          <strong>Escolha os leitos ({draftBeds.length}/{draftGuests})</strong>
+          <p>Selecione uma cama por hóspede ou deixe toda a atribuição pendente. O servidor valida a disponibilidade.</p>
+          {draftIn>=initialDate&&draftOut<=dayKey(rangeEnd)&&draftIn<draftOut?<div className="hostelQuickGrid">{Array.from({length:rooms.find(r=>r.id===(draftRoom||draft.roomId))?.bedCount||0},(_,index)=>{
             const number=Math.floor(index/3)+1,level=["BAIXA","MEDIA","ALTA"][index%3],key=number+":"+level;
-            const conflict=events.some(e=>e.roomId===(draftRoom||draft.roomId)&&e.start.slice(0,10)<draftOut&&e.end.slice(0,10)>draftIn&&(e.kind!=="BOOKING"||(e.bedNumber===number&&e.bedLevel===level)));
-            return <button type="button" key={key} disabled={conflict} aria-pressed={draftBed===key} onClick={()=>setDraftBed(key)}>{String(number).padStart(2,"0")} · {["Baixa","Média","Alta"][index%3]}<small>{conflict?"Ocupado/bloqueado":draftBed===key?"Selecionado":"A conferir"}</small></button>
+            const conflict=events.some(e=>e.roomId===(draftRoom||draft.roomId)&&e.start.slice(0,10)<draftOut&&e.end.slice(0,10)>draftIn&&(e.kind!=="BOOKING"||eventHasBed(e,number,level)));
+            const chosen=draftBeds.includes(key);
+            return <button type="button" key={key} disabled={conflict||(!chosen&&draftBeds.length>=draftGuests)||bookingSaving} aria-pressed={chosen} onClick={()=>setDraftBeds(old=>old.includes(key)?old.filter(b=>b!==key):old.length<draftGuests?[...old,key]:old)}>{String(number).padStart(2,"0")} · {["Baixa","Média","Alta"][index%3]}<small>{conflict?"Ocupado/bloqueado":chosen?"Selecionado":"A conferir"}</small></button>
           })}</div>:<p>Para consultar leitos, selecione datas dentro do período carregado.</p>}
-          <input type="hidden" name="bedNumber" value={draftBed.split(":")[0]||""}/><input type="hidden" name="bedLevel" value={draftBed.split(":")[1]||""}/>
-          <button type="button" onClick={()=>setDraftBed("")}>Sem atribuição por enquanto</button></>}
+          {draftBeds.map(key=><input key={key} type="hidden" name="bedKeys" value={key}/>)}
+          {draftBeds.length>0&&draftBeds.length!==draftGuests&&<p role="status">Selecione os leitos restantes ou limpe a seleção.</p>}
+          <button type="button" disabled={bookingSaving} onClick={()=>setDraftBeds([])}>Sem atribuição por enquanto</button>
         </div>}
         <label>Telefone / WhatsApp<input name="phone" required autoComplete="tel"/></label>
         <label>E-mail<input name="email" type="email" autoComplete="email"/></label>
         <label className="span2">Observação interna<input name="internalNotes" placeholder="Opcional"/></label>
         {bookingError&&<div className="span2 adminPageNote" role="alert">{bookingError}</div>}
-        <button className="span2" disabled={bookingSaving}>{bookingSaving?"Validando reserva…":"Validar e confirmar reserva"}</button>
+        <button className="span2" disabled={bookingSaving||(draftBeds.length>0&&draftBeds.length!==draftGuests)}>{bookingSaving?"Validando reserva…":"Validar e confirmar reserva"}</button>
       </form>:<form action={createManualBlock} className="adminFormGrid cols3">
         <label>Hospedagem<select name="accommodationId" defaultValue={draft.roomId} required>{rooms.map(room=><option key={room.id} value={room.id}>{room.roomNumber?room.roomNumber+" • ":""}{room.name}</option>)}</select></label>
         <label>Início<input name="startsAt" type="date" defaultValue={draft.checkIn} required/></label>
@@ -543,16 +555,17 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       </div>
 
       {selected.bedNumber&&<div className="adminPageNote">Cama {selected.bedNumber} • {selected.bedLevel==="BAIXA"?"Baixa":selected.bedLevel==="MEDIA"?"Média":"Alta"}</div>}
+      {selected.bedAssignments?.length?<div className="adminPageNote"><strong>Leitos do grupo</strong><p>{selected.bedAssignments.map(b=>"Triliche "+b.bedNumber+" · "+b.bedLevel).join(" / ")}</p></div>:null}
       {selected.notes&&<div className="adminPageNote">{selected.notes}</div>}
       {selected.kind==="BOOKING"&&selectedRoom?.sharedRoom&&["CONFIRMED","CHECKED_IN"].includes(selected.status)&&<section className="hostelQuickPicker">
         <h3>{selected.bedNumber?"Trocar leito":"Atribuir leito"}</h3>
-        {selected.guests!==1?<p>Reserva de grupo: a atribuição de vários leitos ainda precisa de conferência na ficha.</p>:<>
+        {selected.guests!==1?<p>Reserva de grupo: os leitos atribuídos aparecem acima. A edição coletiva será habilitada após validação.</p>:<>
           <p>Escolha o novo leito. O servidor confirma a disponibilidade de toda a estadia antes de salvar.</p>
           {selected.start.slice(0,10)<initialDate||selected.end.slice(0,10)>dayKey(rangeEnd)?<p>Parte da estadia está fora do período visível. A disponibilidade será conferida no servidor.</p>:null}
           <div className="hostelQuickGrid">{Array.from({length:selectedRoom.bedCount},(_,index)=>{
             const number=Math.floor(index/3)+1,level=["BAIXA","MEDIA","ALTA"][index%3],key=number+":"+level;
             const mine=selected.bedNumber===number&&selected.bedLevel===level;
-            const conflict=events.some(e=>e.id!==selected.id&&e.roomId===selected.roomId&&e.kind==="BOOKING"&&e.bedNumber===number&&e.bedLevel===level&&e.start.slice(0,10)<selected.end.slice(0,10)&&e.end.slice(0,10)>selected.start.slice(0,10));
+            const conflict=events.some(e=>e.id!==selected.id&&e.roomId===selected.roomId&&e.kind==="BOOKING"&&eventHasBed(e,number,level)&&e.start.slice(0,10)<selected.end.slice(0,10)&&e.end.slice(0,10)>selected.start.slice(0,10));
             return <button type="button" key={key} disabled={mine||conflict||bedSaving} aria-pressed={moveBed===key} onClick={()=>{setMoveBed(key);setBedError("");}}>{String(number).padStart(2,"0")} · {["Baixa","Média","Alta"][index%3]}<small>{mine?"Atual":conflict?"Ocupado":moveBed===key?"Selecionado":"A conferir"}</small></button>
           })}</div>
           {bedError&&<p role="alert">{bedError}</p>}
@@ -569,7 +582,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         {selected.status==="CONFIRMED"&&<form action={calendarBookingStatus} onSubmit={event=>{if(!window.confirm("Cancelar esta reserva?"))event.preventDefault();}}><input type="hidden" name="id" value={selected.entityId}/><input type="hidden" name="status" value="CANCELLED"/><button className="danger">Cancelar reserva</button></form>}
       </div>}
 
-      {selected.kind==="BOOKING"&&selected.status==="CONFIRMED"&&<form onSubmit={submitQuickMove} className="adminFormGrid cols3 calendarMoveForm">
+      {selected.kind==="BOOKING"&&selected.status==="CONFIRMED"&&!selected.bedAssignments?.length&&<form onSubmit={submitQuickMove} className="adminFormGrid cols3 calendarMoveForm">
         <div className="span2 calendarQuickEditHeading"><strong>✦ Edição rápida no calendário</strong><small>Altere a hospedagem ou as datas sem sair do mapa. O servidor valida conflitos antes de salvar.</small></div>
         <label>Hospedagem<select name="accommodationId" defaultValue={selected.roomId} required>{rooms.map(room=><option key={room.id} value={room.id}>{room.roomNumber?room.roomNumber+" • ":""}{room.name}</option>)}</select></label>
         <label>Nova entrada<input name="checkIn" type="date" required defaultValue={selected.start.slice(0,10)}/></label>
