@@ -197,3 +197,27 @@
 
 /* Hostel timeline — actual physical beds, independent from reservation stacking */
 .adminRevamp .frontDeskRoomGroup{min-width:100%;width:max-content}.adminRevamp .hostelTimeline{background:#f8fafc;padding:8px 0 12px;border-bottom:1px solid #dbe4ea}.adminRevamp .hostelTimeline>p{position:sticky;left:0;max-width: min(80vw,720px);font-size:12px;color:#536778;padding:8px 12px;margin:0}.adminRevamp .hostelTimelineRow{display:grid;min-height:34px;align-items:stretch;min-width:100%;width:max-content}.adminRevamp .hostelTimelineRow>strong{position:sticky;left:0;z-index:4;background:#f1f5f9;border-bottom:1px solid #dce5eb;padding:8px 12px;font-size:12px;color:#31495b}.adminRevamp .hostelTimelineRow .hostelTimelineCell{font-size:10px;min-height:34px;min-width:0;padding:3px 2px;border:1px solid #fff;border-radius:3px;overflow:hidden;white-space:nowrap;color:#23483b}.adminRevamp .hostelTimelineRow .hostelOpen{background:#e6f4eb;color:#19633f}.adminRevamp .hostelTimelineRow .hostelTaken{background:#dcebf8;color:#174c7d}.adminRevamp .hostelTimelineRow .hostelReview{background:#fff0c7;color:#78520d}.adminRevamp .hostelQuickPicker{padding:12px;border:1px solid #dce5eb;border-radius:8px;background:#f7fafc}.adminRevamp .hostelQuickGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.adminRevamp .hostelQuickGrid>button{display:grid;gap:4px;background:#e6f4eb;color:#17573b;border:1px solid #b6d8c6;border-radius:6px;padding:8px 3px;font-size:12px}.adminRevamp .hostelQuickGrid>button small{font-size:10px}.adminRevamp .hostelQuickGrid>button[aria-pressed="true"]{background:#dbeafe;color:#174a83;border:2px solid #3578bd}.adminRevamp .hostelQuickGrid>button:disabled{background:#f4e2e2;color:#923838;opacity:1;cursor:not-allowed}
+
+/* Mobile Experience 4.0 — primary operations remain accessible with one tap. */
+.adminMobileDock{display:none}
+@media(max-width:760px){
+ .adminRevamp .adminMobileMenuButton{display:none}
+ .adminRevamp .adminMobileDock{position:fixed;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));inset:auto 0 0;z-index:205;padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #dbe4ea;box-shadow:0 -4px 18px #142b3910;color:#536674;box-sizing:border-box}
+ .adminRevamp .adminMobileDock :is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;min-width:0;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:10px;font-weight:650;text-decoration:none;padding:4px 0;cursor:pointer}
+ .adminRevamp .adminMobileDock :is(a[aria-current="page"],button[aria-expanded="true"]){color:#12695d;background:#e5f3ed}
+ .adminRevamp .adminMobileDock :is(a,button):focus-visible{outline:2px solid #147d73;outline-offset:-2px}
+ .adminRevamp .adminWorkspace{min-width:0;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+ .adminRevamp .adminRevampSidebarSlot{bottom:calc(64px + env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain}
+ .adminRevamp .adminTopbar{padding-left:12px;gap:8px;flex-wrap:wrap}
+ .adminRevamp .adminTopbarTools{min-width:0;flex-wrap:wrap;gap:6px}
+ .adminRevamp .frontDeskDrawer{max-height:calc(100dvh - 16px);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+ .adminRevamp .hostelQuickGrid>button{min-height:48px}
+ .adminRevamp .hostelTimelineRow .hostelTimelineCell{min-height:44px}
+ .adminRevamp .frontDeskReservation{min-height:48px}
+ .adminRevamp .frontDeskDrawer :is(input,select,textarea){font-size:16px;min-height:44px}
+ .adminRevamp .adminMobileBackdrop{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:760px) and (prefers-color-scheme:dark){
+ .adminRevamp .adminMobileDock{background:#142a35;color:#b9c9d3;border-color:#344b57}
+ .adminRevamp .adminMobileDock :is(a[aria-current="page"],button[aria-expanded="true"]){background:#234d48;color:#a6e6d4}
+}
