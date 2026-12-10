@@ -33,6 +33,7 @@ type Event={
   bedNumber?:number|null;
   bedLevel?:string|null;
   bedAssignments?:{bedNumber:number;bedLevel:string}[];
+  finance?:{extrasCents:number;paidCents:number;mixedCurrency:boolean};
 };
 
 type Room={
@@ -95,6 +96,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   const [rateMode,setRateMode]=useState(false);
   const [heatMode,setHeatMode]=useState(false);
   const [radarMode,setRadarMode]=useState(false);
+  const [financeMode,setFinanceMode]=useState(false);
   const [rateSeed,setRateSeed]=useState<{roomId:string;first:string;last:string;price:string}|null>(null);
   const [search,setSearch]=useState("");
   const [opsDate,setOpsDate]=useState("");
@@ -257,12 +259,12 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   useEffect(()=>{
     const onKey=(event:KeyboardEvent)=>{
       const target=event.target;
-      if(event.altKey||event.ctrlKey||event.metaKey||event.repeat||rateMode||heatMode||radarMode||drawerKey||target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT","BUTTON"].includes(target.tagName)))return;
+      if(event.altKey||event.ctrlKey||event.metaKey||event.repeat||rateMode||heatMode||radarMode||financeMode||drawerKey||target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT","BUTTON"].includes(target.tagName)))return;
       if(event.key==="/"){event.preventDefault();searchRef.current?.focus();}
     };
     document.addEventListener("keydown",onKey);
     return ()=>document.removeEventListener("keydown",onKey);
-  },[rateMode,heatMode,radarMode,drawerKey]);
+  },[rateMode,heatMode,radarMode,financeMode,drawerKey]);
   function openOpsEvent(event:Event){if(bookingSaving||editSaving||bedSaving)return;setDraft(null);setEditError("");setSelected(event);}
   const metrics=useMemo(()=>{
     const roomIds=new Set(visibleRooms.map(room=>room.id));
@@ -424,11 +426,12 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   const gridTemplate="190px repeat("+days.length+", minmax(44px,1fr))";
   const dateLabel=(date:Date)=>date.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric",timeZone:"UTC"});
 
-  return <section className={"reservationMap reservationMap50 calendarPremiumV7 "+(rateMode?"calendarRateMode ":heatMode?"calendarHeatMode ":radarMode?"calendarRadarMode ":"")+(density==="compact"?"calendarDensityCompact ":"")+(isPending?" isSaving":"")}>
+  return <section className={"reservationMap reservationMap50 calendarPremiumV7 "+(rateMode?"calendarRateMode ":heatMode?"calendarHeatMode ":radarMode?"calendarRadarMode ":financeMode?"calendarFinanceMode ":"")+(density==="compact"?"calendarDensityCompact ":"")+(isPending?" isSaving":"")}>
     <div className="calendarPremiumHero"><div><span className="calendarPremiumEyebrow">MORIAH · CENTRAL DE HOSPEDAGENS</span><h1>Calendário de reservas</h1><p>Reservas e disponibilidade do período selecionado.</p></div><div className="calendarPremiumHeroAside"><span className="calendarLiveDot"/> Painel operacional <strong>{visibleRooms.length} hospedagens</strong></div></div>
     <div className="mobileCalendarQuickActions"><button type="button" onClick={()=>navigate(today,"7")}>Semana atual</button><button type="button" disabled={isPending||rooms.length===0} onClick={()=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");const room=visibleRooms[0]||rooms[0];const date=dayKey(rangeStart);setDraft({mode:"BOOKING",roomId:room.id,checkIn:date,checkOut:dayKey(new Date(rangeStart.getTime()+DAY))});}}>+ Nova reserva</button><a href="#mapa-de-camas">Mapa de leitos</a></div>
     <div className="reservationMapToolbar" aria-busy={isPending}>
-      <div className="calendarRateToggle" role="group" aria-label="Modo do calendário"><button type="button" aria-pressed={!rateMode&&!heatMode&&!radarMode&&!radarMode} onClick={()=>{setRateMode(false);setHeatMode(false);setRadarMode(false);setRateSeed(null);}}>Reservas</button><button type="button" aria-pressed={rateMode} onClick={()=>{setRateMode(true);setHeatMode(false);setRadarMode(false);setRateSeed(null);setSelected(null);setDraft(null);}}>Tarifas R$</button><button type="button" aria-pressed={heatMode} onClick={()=>{setHeatMode(true);setRateMode(false);setRadarMode(false);setSelected(null);setDraft(null);}}>Ocupação</button><button type="button" aria-pressed={radarMode} onClick={()=>{setRadarMode(true);setHeatMode(false);setRateMode(false);setSelected(null);setDraft(null);}}>Radar</button></div>
+      <div className="calendarRateToggle" role="group" aria-label="Modo do calendário">
+      {([{key:"reservations",label:"Reservas"},{key:"rates",label:"Tarifas R$"},{key:"heat",label:"Ocupação"},{key:"radar",label:"Radar"},{key:"finance",label:"Financeiro"}] as const).map(tab=><button type="button" key={tab.key} disabled={bookingSaving||editSaving||bedSaving} aria-pressed={tab.key==="rates"?rateMode:tab.key==="heat"?heatMode:tab.key==="radar"?radarMode:tab.key==="finance"?financeMode:!rateMode&&!heatMode&&!radarMode&&!financeMode} onClick={()=>{setRateMode(tab.key==="rates");setHeatMode(tab.key==="heat");setRadarMode(tab.key==="radar");setFinanceMode(tab.key==="finance");setRateSeed(null);setSelected(null);setDraft(null);}}>{tab.label}</button>)}</div>
       <div className="reservationMapNav" aria-label="Navegação do calendário">
         <button type="button" onClick={()=>move(-1)} aria-label="Período anterior" title="Período anterior">←</button>
         <button type="button" onClick={()=>navigate(view==="MONTH"?new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),1)):today)}>Hoje</button>
@@ -464,7 +467,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       <input ref={searchRef} aria-label="Buscar reserva ou hóspede" title="Atalho: /" className="reservationMapSearch" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar hóspede, reserva… /"/>
     </div>
 
-    {!rateMode&&!heatMode&&!radarMode&&<div className="calendarDirectCommandBar">
+    {!rateMode&&!heatMode&&!radarMode&&!financeMode&&<div className="calendarDirectCommandBar">
       <div><small>COMANDO AO CLICAR EM DIA LIVRE</small><b>{draftMode==="BOOKING"?"Nova reserva":"Novo bloqueio"}</b></div>
       <div>
         <button type="button" className={draftMode==="BOOKING"?"isActive":""} onClick={()=>setDraftMode("BOOKING")}>+ Reserva</button>
@@ -474,13 +477,13 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
     </div>}
 
     <div className="calendarEnhancedToolbar" role="group" aria-label="Ferramentas de visualização do calendário">
-      <div className="calendarEnhancedTitle"><span aria-hidden="true">✦</span><div><strong>{rateMode?"Gestão de tarifas":heatMode?"Mapa de calor da ocupação":radarMode?"Radar de oportunidades":"Visão operacional ao vivo"}</strong><small>{rateMode?"Escolha uma diária para editar":heatMode?"Clique em uma data ou hospedagem para analisar a capacidade":radarMode?"Encontre períodos livres e revise tarifas com poucos cliques":"Clique em um dia livre ou arraste entre dias livres para selecionar um período"}</small></div></div>
+      <div className="calendarEnhancedTitle"><span aria-hidden="true">✦</span><div><strong>{rateMode?"Gestão de tarifas":heatMode?"Mapa de calor da ocupação":radarMode?"Radar de oportunidades":financeMode?"Inteligência financeira":"Visão operacional ao vivo"}</strong><small>{rateMode?"Escolha uma diária para editar":heatMode?"Clique em uma data ou hospedagem para analisar a capacidade":radarMode?"Encontre períodos livres e revise tarifas com poucos cliques":financeMode?"Acompanhe valores contratados, recebidos e saldos":"Clique em um dia livre ou arraste entre dias livres para selecionar um período"}</small></div></div>
       <div className="calendarDensitySwitch" role="group" aria-label="Densidade do calendário"><button type="button" className={density==="comfortable"?"isActive":""} aria-pressed={density==="comfortable"} onClick={()=>setDensity("comfortable")}>Confortável</button><button type="button" className={density==="compact"?"isActive":""} aria-pressed={density==="compact"} onClick={()=>setDensity("compact")}>Compacta</button></div>
       <label className="calendarAvailableToggle"><input type="checkbox" checked={showOnlyAvailable} onChange={event=>setShowOnlyAvailable(event.target.checked)}/> Destacar dias livres</label>
       <button type="button" onClick={()=>{setSearch("");setRoomFilter("");setShowOnlyAvailable(false);setSelected(null);setDraft(null);}}>Limpar filtros</button>
     </div>
 
-    {!rateMode&&!heatMode&&!radarMode&&<div className="calendarOpsCenter">
+    {!rateMode&&!heatMode&&!radarMode&&!financeMode&&<div className="calendarOpsCenter">
       <div className="calendarOpsHeading"><div><span>RECEPÇÃO EXPRESS</span><strong>Central de operações</strong></div><div className="calendarOpsDate"><button type="button" aria-label="Dia operacional anterior" disabled={opsDay<=dayKey(rangeStart)||isPending} onClick={()=>setOpsDate(dayKey(new Date(Date.parse(opsDay+"T00:00:00Z")-DAY)))}>‹</button><input type="date" aria-label="Data operacional" value={opsDay} min={dayKey(rangeStart)} max={agendaLast} onChange={e=>{if(e.target.value>=dayKey(rangeStart)&&e.target.value<=agendaLast)setOpsDate(e.target.value);}}/><button type="button" aria-label="Próximo dia operacional" disabled={opsDay>=agendaLast||isPending} onClick={()=>setOpsDate(dayKey(new Date(Date.parse(opsDay+"T00:00:00Z")+DAY)))}>›</button><button type="button" disabled={refreshing||isPending||bookingSaving||editSaving||bedSaving} onClick={()=>startRefreshing(()=>router.refresh())}>{refreshing?"Atualizando…":"↻ Atualizar"}</button></div></div>
       <div className="calendarOpsCards">
         {([{key:"arrivals",label:"Chegadas pendentes",count:ops.arrivals.length,icon:"↘"},{key:"departures",label:"Saídas previstas",count:ops.departures.length,icon:"↗"},{key:"inhouse",label:"Em estadia",count:ops.inhouse.length,icon:"●"},{key:"beds",label:"Leitos a atribuir",count:ops.beds.length,icon:"◇"},{key:"free",label:"Quartos + leitos livres",count:ops.free,icon:"+"}] as const).map(item=><button type="button" key={item.key} className={"calendarOpsCard ops-"+item.key} aria-expanded={opsPanel===item.key} aria-pressed={opsPanel===item.key} onClick={()=>setOpsPanel(old=>old===item.key?null:item.key)}><span>{item.icon} {item.label}</span><strong>{item.count}</strong><small>{item.key==="free"?"de "+ops.total+" unidades":"Ver detalhes →"}</small></button>)}
@@ -514,7 +517,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       <button type="button" aria-pressed={mobileView==="agenda"} onClick={()=>setMobileView("agenda")}>Agenda diária</button>
       <button type="button" aria-pressed={mobileView==="map"} onClick={()=>setMobileView("map")}>Mapa de reservas</button>
     </div>
-    {!rateMode&&!heatMode&&!radarMode&&mobileView==="agenda"&&<section className="mobileAgenda" aria-label="Agenda diária de hospedagens">
+    {!rateMode&&!heatMode&&!radarMode&&!financeMode&&mobileView==="agenda"&&<section className="mobileAgenda" aria-label="Agenda diária de hospedagens">
       <div className="mobileAgendaDate"><button type="button" disabled={agendaDay<=dayKey(rangeStart)||isPending} aria-label="Dia anterior" onClick={()=>setAgendaDate(dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()-DAY)))}>‹</button><label>Data da agenda<input type="date" aria-label="Data da agenda" value={agendaDay} min={dayKey(rangeStart)} max={agendaLast} onChange={e=>{if(e.target.value>=dayKey(rangeStart)&&e.target.value<=agendaLast)setAgendaDate(e.target.value);}}/></label><button type="button" disabled={agendaDay>=agendaLast||isPending} aria-label="Próximo dia" onClick={()=>setAgendaDate(dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()+DAY)))}>›</button></div>
       <p className="mobileAgendaHint">Toque em uma reserva para abrir os detalhes. A disponibilidade final é validada pelo servidor.</p>
       {visibleRooms.length===0&&<p>Nenhuma hospedagem corresponde ao filtro.</p>}
@@ -535,7 +538,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         </article>;
       })}
     </section>}
-    {radarMode?<CalendarRevenueRadar rooms={visibleRooms} days={days} events={events} rates={rates} today={dayKey(today)} busy={bookingSaving||editSaving||bedSaving||isPending} onBook={(room,first,last)=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");setDraft({mode:"BOOKING",roomId:room.id,checkIn:first,checkOut:dayKey(new Date(Date.parse(last+"T00:00:00Z")+DAY))});}} onRate={(room,first,last,price)=>{setRateSeed({roomId:room.id,first,last,price});setRadarMode(false);setHeatMode(false);setRateMode(true);setSelected(null);setDraft(null);}}/>:heatMode?<CalendarHeatMap rooms={visibleRooms} days={days} events={events} today={dayKey(today)} busy={bookingSaving||editSaving||bedSaving||isPending} onOpen={openOpsEvent} onBook={(room,date)=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");setDraft({mode:"BOOKING",roomId:room.id,checkIn:date,checkOut:dayKey(new Date(Date.parse(date+"T00:00:00Z")+DAY))});}}/>:rateMode?<CalendarRateGrid rooms={visibleRooms} days={days} rates={rates} gridTemplate={gridTemplate} initialEditor={rateSeed}/>:<div className={"reservationMapScroll "+(mobileView==="agenda"?"hideMapOnMobile":"")} aria-busy={isPending} role="region" aria-label="Mapa de reservas por hospedagem e data" tabIndex={0}>
+    {financeMode?<CalendarFinance rooms={visibleRooms} events={events} rangeStart={dayKey(rangeStart)} rangeEnd={dayKey(rangeEnd)} today={dayKey(today)} busy={bookingSaving||editSaving||bedSaving||isPending} onOpen={openOpsEvent}/>:radarMode?<CalendarRevenueRadar rooms={visibleRooms} days={days} events={events} rates={rates} today={dayKey(today)} busy={bookingSaving||editSaving||bedSaving||isPending} onBook={(room,first,last)=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");setDraft({mode:"BOOKING",roomId:room.id,checkIn:first,checkOut:dayKey(new Date(Date.parse(last+"T00:00:00Z")+DAY))});}} onRate={(room,first,last,price)=>{setRateSeed({roomId:room.id,first,last,price});setRadarMode(false);setHeatMode(false);setRateMode(true);setSelected(null);setDraft(null);}}/>:heatMode?<CalendarHeatMap rooms={visibleRooms} days={days} events={events} today={dayKey(today)} busy={bookingSaving||editSaving||bedSaving||isPending} onOpen={openOpsEvent} onBook={(room,date)=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");setDraft({mode:"BOOKING",roomId:room.id,checkIn:date,checkOut:dayKey(new Date(Date.parse(date+"T00:00:00Z")+DAY))});}}/>:rateMode?<CalendarRateGrid rooms={visibleRooms} days={days} rates={rates} gridTemplate={gridTemplate} initialEditor={rateSeed}/>:<div className={"reservationMapScroll "+(mobileView==="agenda"?"hideMapOnMobile":"")} aria-busy={isPending} role="region" aria-label="Mapa de reservas por hospedagem e data" tabIndex={0}>
       <div className="reservationMapHeader" style={{gridTemplateColumns:gridTemplate}}>
         <div className="reservationMapRoomHeader">HOSPEDAGEM</div>
         {days.map(day=><div className={"reservationMapDayHead"+(dayKey(day)===dayKey(today)?" isToday":"")+(hoveredDay===dayKey(day)?" isHoveredDay":"")} key={dayKey(day)}>
@@ -700,6 +703,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         <div><small>Valor</small><b>{money(selected.valueCents,selected.currency)||"—"}</b></div>
       </div>
 
+      {selected.kind==="BOOKING"&&selected.finance&&<CalendarFinanceSnapshot event={events.find(e=>e.id===selected.id)||selected}/>}
       {selected.bedNumber&&<div className="adminPageNote">Cama {selected.bedNumber} • {selected.bedLevel==="BAIXA"?"Baixa":selected.bedLevel==="MEDIA"?"Média":"Alta"}</div>}
       {selected.bedAssignments?.length?<div className="adminPageNote"><strong>Leitos do grupo</strong><p>{selected.bedAssignments.map(b=>"Triliche "+b.bedNumber+" · "+b.bedLevel).join(" / ")}</p></div>:null}
       {selected.notes&&<div className="adminPageNote">{selected.notes}</div>}
@@ -926,5 +930,44 @@ function CalendarRevenueRadar({rooms,days,events,rates,today,busy,onBook,onRate}
       {shown.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+12)}>Ver mais oportunidades ({shown.length-limit})</button>}
     </div>
     <p className="calendarRateDisclaimer">O valor de referência soma apenas unidades-noite livres com tarifa conhecida; não é previsão de receita, não considera descontos, adicionais, restrições de estadia ou disponibilidade de uma mesma cama física durante todo o período. Nenhum preço é alterado automaticamente. Confirme a disponibilidade e a tarifa no fluxo de reserva.</p>
+  </div>;
+}
+
+type FinanceRow={event:Event;total:number|null;paid:number;balance:number|null;credit:number|null;currency:string;extras:number;review:boolean};
+function financeRow(event:Event):FinanceRow{
+  const extras=event.finance?.extrasCents??0,paid=event.finance?.paidCents??0;
+  const review=event.valueCents==null||!event.finance||event.finance.mixedCurrency;
+  const total=event.valueCents==null?null:event.valueCents+extras;
+  return {event,total,paid,balance:review||total===null?null:Math.max(0,total-paid),credit:review||total===null?null:Math.max(0,paid-total),currency:event.currency||"BRL",extras,review};
+}
+function CalendarFinanceSnapshot({event}:{event:Event}){
+  const row=financeRow(event);
+  return <div className="calendarFinanceSnapshot"><div><small>CONTA DE HOSPEDAGEM</small><strong>{row.review?"Revisar valores":row.balance===0?"Quitada":"Saldo pendente"}</strong></div><div className="calendarFinanceSnapshotGrid"><div><small>Hospedagem + extras</small><b>{money(row.total,row.currency)||"Sem valor"}</b></div><div><small>Recebido</small><b>{money(row.paid,row.currency)}</b></div><div><small>Saldo</small><b>{money(row.balance,row.currency)||"A conferir"}</b></div></div>{row.credit!==null&&row.credit>0&&<p>Crédito / excedente registrado: {money(row.credit,row.currency)}.</p>}<Link href={"/admin/reservas/"+event.entityId}>Abrir ficha para registrar pagamento →</Link><small>Consumo do restaurante tratado separadamente na ficha.</small></div>;
+}
+function CalendarFinance({rooms,events,rangeStart,rangeEnd,today,busy,onOpen}:{rooms:Room[];events:Event[];rangeStart:string;rangeEnd:string;today:string;busy:boolean;onOpen:(event:Event)=>void}){
+  const [filter,setFilter]=useState<"all"|"pending"|"paid"|"review">("all");
+  const [query,setQuery]=useState("");
+  const [sort,setSort]=useState<"departure"|"balance"|"name">("balance");
+  const [currencyFilter,setCurrencyFilter]=useState("BRL");
+  const rows=useMemo(()=>{
+    const ids=new Set(rooms.map(r=>r.id));
+    return events.filter(e=>e.kind==="BOOKING"&&ids.has(e.roomId)&&e.start.slice(0,10)<rangeEnd&&e.end.slice(0,10)>=rangeStart).map(financeRow);
+  },[events,rooms,rangeStart,rangeEnd]);
+  const currencies=Array.from(new Set(["BRL",...rows.map(r=>r.currency)])).sort();
+  const currency=currencies.includes(currencyFilter)?currencyFilter:"BRL";
+  const scoped=rows.filter(r=>r.currency===currency);
+  const totals=scoped.reduce((s,r)=>({total:s.total+(r.total??0),paid:s.paid+r.paid,balance:s.balance+(r.balance??0),credit:s.credit+(r.credit??0),review:s.review+Number(r.review),pending:s.pending+Number(r.balance!==null&&r.balance>0),paidCount:s.paidCount+Number(r.balance===0),unknown:s.unknown+Number(r.total===null)}),{total:0,paid:0,balance:0,credit:0,review:0,pending:0,paidCount:0,unknown:0});
+  const shown=scoped.filter(r=>(filter==="all"||(filter==="review"?r.review:filter==="paid"?r.balance===0:r.balance!==null&&r.balance>0))&&(!query||normalizeSearch([r.event.guest,r.event.title,r.event.room,r.event.entityId].join(" ")).includes(normalizeSearch(query)))).sort((a,b)=>sort==="balance"?(b.balance??-1)-(a.balance??-1)||a.event.end.localeCompare(b.event.end):sort==="name"?(a.event.guest||a.event.title).localeCompare(b.event.guest||b.event.title,"pt-BR"):a.event.end.localeCompare(b.event.end));
+  const shortDate=(date:string)=>new Date(date).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",timeZone:"UTC"});
+  const fmt=(value:number|null)=>money(value,currency)||"—";
+  return <div className="calendarFinanceSurface">
+    <div className="calendarRadarHeader"><div><small>FINANCIAL INTELLIGENCE</small><h2>Financeiro das reservas</h2><p>Acompanhe a conta de cada hospedagem, sem sair do calendário.</p></div><label>Moeda<select value={currency} onChange={e=>setCurrencyFilter(e.target.value)}>{currencies.map(code=><option key={code}>{code}</option>)}</select></label></div>
+    <div className="calendarRadarStats"><div><small>Hospedagem + extras conhecidos</small><strong>{fmt(totals.total)}</strong><span>{totals.unknown?totals.unknown+" reserva(s) sem valor":"Valores das estadias selecionadas"}</span></div><div><small>Recebido registrado</small><strong>{fmt(totals.paid)}</strong><span>Pagamentos PAID, exceto restaurante</span></div><div><small>Saldo a receber conhecido</small><strong>{fmt(totals.balance)}</strong><span>{totals.pending} reserva(s) com saldo</span></div><div><small>Créditos / excedentes</small><strong>{fmt(totals.credit)}</strong><span>{totals.review} reserva(s) a conferir</span></div></div>
+    <div className="calendarRadarFilters"><div role="group" aria-label="Situação financeira">{([{key:"all",label:"Todas",n:scoped.length},{key:"pending",label:"Pendentes",n:totals.pending},{key:"paid",label:"Quitadas",n:totals.paidCount},{key:"review",label:"A conferir",n:totals.review}] as const).map(x=><button type="button" key={x.key} aria-pressed={filter===x.key} onClick={()=>setFilter(x.key)}>{x.label} · {x.n}</button>)}</div><label>Buscar<input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Hóspede ou quarto"/></label><label>Ordenar por<select value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="balance">Maior saldo</option><option value="departure">Saída mais próxima</option><option value="name">Nome do hóspede</option></select></label></div>
+    <div className="calendarFinanceTable" role="region" aria-label="Contas de hospedagem" tabIndex={0}><table><thead><tr><th>Reserva / hospedagem</th><th>Entrada → saída</th><th>Hospedagem + extras</th><th>Recebido</th><th>Saldo</th><th>Situação</th><th>Ações</th></tr></thead><tbody>
+      {shown.map(row=><tr key={row.event.id}><td><strong>{row.event.guest||row.event.title}</strong><small>{row.event.room} · {eventStatusLabel(row.event)}</small></td><td>{shortDate(row.event.start)} → {shortDate(row.event.end)}{row.event.end.slice(0,10)===today&&<small className="financeToday">Saída hoje</small>}</td><td>{fmt(row.total)}{row.extras!==0&&<small>Extras: {fmt(row.extras)}</small>}</td><td className="financeReceived">{fmt(row.paid)}</td><td className={row.balance!==null&&row.balance>0?"financeDue":""}>{fmt(row.balance)}{row.credit!==null&&row.credit>0&&<small>Crédito: {fmt(row.credit)}</small>}</td><td><span className={"calendarFinanceStatus "+(row.review?"financeReview":row.balance===0?"financePaid":"financePending")}>{row.review?"A conferir":row.balance===0?"Quitada":"Pendente"}</span>{row.event.finance?.mixedCurrency&&<small>Moedas diferentes</small>}</td><td><div className="calendarFinanceActions"><button type="button" disabled={busy} onClick={()=>onOpen(row.event)}>Detalhes</button><Link href={"/admin/reservas/"+row.event.entityId}>Ficha / pagamento ↗</Link></div></td></tr>)}
+      {!shown.length&&<tr><td colSpan={7}>Nenhuma reserva corresponde aos filtros.</td></tr>}
+    </tbody></table></div>
+    <p className="calendarRateDisclaimer">Contas integrais das reservas confirmadas ou hospedadas vinculadas às hospedagens filtradas, incluindo saídas no início do período. Não é fluxo de caixa do mês: pagamentos podem ter ocorrido fora das datas visíveis. Valores sem cotação ou com pagamentos em moedas diferentes exigem conferência e não entram no saldo conhecido. Restaurante excluído, conforme a ficha de hospedagem. Nenhum lançamento é criado aqui.</p>
   </div>;
 }
