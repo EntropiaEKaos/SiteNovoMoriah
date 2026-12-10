@@ -69,6 +69,14 @@ function eventHasBed(event:Event,number:number,level:string){
   return eventBeds(event).includes(number+":"+level);
 }
 
+function eventStatusLabel(event:Event){
+  if(event.kind==="MANUAL")return "Bloqueio manual";
+  if(event.kind==="HOLD")return "Pré-reserva";
+  if(event.kind==="CHANNEL")return "Canal externo";
+  return event.status==="CHECKED_IN"?"Hospedado":event.status==="CONFIRMED"?"Confirmada":event.status;
+}
+const normalizeSearch=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+
 function eventClass(event:Event){
   if(event.kind==="MANUAL")return "isManual";
   if(event.kind==="HOLD")return "isHold";
@@ -86,6 +94,11 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   const [roomFilter,setRoomFilter]=useState("");
   const [rateMode,setRateMode]=useState(false);
   const [search,setSearch]=useState("");
+  const [opsDate,setOpsDate]=useState("");
+  const [opsPanel,setOpsPanel]=useState<"arrivals"|"departures"|"inhouse"|"beds"|"free"|null>(null);
+  const [opsMessage,setOpsMessage]=useState("");
+  const [refreshing,startRefreshing]=useTransition();
+  const searchRef=useRef<HTMLInputElement>(null);
   const [selected,setSelected]=useState<Event|null>(null);
   const [draft,setDraft]=useState<Draft>(null);
   const [bookingError,setBookingError]=useState("");
@@ -197,7 +210,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   const [agendaDate,setAgendaDate]=useState(initialDate);
   const agendaDay=agendaDate>=dayKey(rangeStart)&&agendaDate<dayKey(rangeEnd)?agendaDate:dayKey(rangeStart);
   const agendaLast=dayKey(new Date(rangeEnd.getTime()-DAY));
-  const q=search.trim().toLowerCase();
+  const q=normalizeSearch(search);
 
   const visibleRooms=useMemo(
     ()=>rooms.filter(room=>!roomFilter||room.id===roomFilter),
@@ -208,8 +221,8 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
     ()=>events.filter(event=>{
       if(roomFilter&&event.roomId!==roomFilter)return false;
       if(q&&![
-        event.title,event.guest,event.room,event.status,event.source,event.bedNumber?String(event.bedNumber):""
-      ].some(value=>String(value||"").toLowerCase().includes(q)))return false;
+        event.title,event.guest,event.room,event.status,eventStatusLabel(event),event.source,event.entityId,event.bedNumber?String(event.bedNumber):""
+      ].some(value=>normalizeSearch(String(value||"")).includes(q)))return false;
       const start=new Date(event.start);
       const end=new Date(event.end);
       return start<rangeEnd&&end>rangeStart;
@@ -217,6 +230,37 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
     [events,roomFilter,q,rangeStart,rangeEnd]
   );
 
+  const opsDay=opsDate>=dayKey(rangeStart)&&opsDate<dayKey(rangeEnd)?opsDate:today>=rangeStart&&today<rangeEnd?dayKey(today):dayKey(rangeStart);
+  const ops=useMemo(()=>{
+    const ids=new Set(visibleRooms.map(r=>r.id));
+    const scoped=events.filter(e=>ids.has(e.roomId));
+    const bookings=scoped.filter(e=>e.kind==="BOOKING");
+    const active=scoped.filter(e=>e.start.slice(0,10)<=opsDay&&e.end.slice(0,10)>opsDay);
+    const arrivals=bookings.filter(e=>e.status==="CONFIRMED"&&e.start.slice(0,10)===opsDay);
+    const departures=bookings.filter(e=>e.end.slice(0,10)===opsDay);
+    const inhouse=active.filter(e=>e.kind==="BOOKING"&&e.status==="CHECKED_IN");
+    const beds=active.filter(e=>e.kind==="BOOKING"&&visibleRooms.some(r=>r.id===e.roomId&&r.sharedRoom)&&eventBeds(e).length<Math.max(1,e.guests||1));
+    const capacity=visibleRooms.map(room=>{
+      const entries=active.filter(e=>e.roomId===room.id);
+      const total=room.sharedRoom?Math.max(0,room.bedCount):1;
+      const blocked=entries.some(e=>e.kind!=="BOOKING");
+      const used=blocked?total:Math.min(total,room.sharedRoom?entries.reduce((sum,e)=>sum+Math.max(1,e.guests||1),0):entries.length?1:0);
+      return {room,total,used,free:Math.max(0,total-used),blocked};
+    });
+    return {arrivals,departures,inhouse,beds,capacity,free:capacity.reduce((sum,r)=>sum+r.free,0),total:capacity.reduce((sum,r)=>sum+r.total,0),used:capacity.reduce((sum,r)=>sum+r.used,0)};
+  },[events,visibleRooms,opsDay]);
+  const opsItems=opsPanel&&opsPanel!=="free"?ops[opsPanel]:[];
+  const opsTitle=opsPanel==="arrivals"?"Chegadas pendentes":opsPanel==="departures"?"Saídas previstas":opsPanel==="inhouse"?"Hóspedes em estadia":opsPanel==="beds"?"Reservas com leitos pendentes":"Disponibilidade por hospedagem";
+  useEffect(()=>{
+    const onKey=(event:KeyboardEvent)=>{
+      const target=event.target;
+      if(event.altKey||event.ctrlKey||event.metaKey||event.repeat||rateMode||drawerKey||target instanceof HTMLElement&&(target.isContentEditable||["INPUT","TEXTAREA","SELECT","BUTTON"].includes(target.tagName)))return;
+      if(event.key==="/"){event.preventDefault();searchRef.current?.focus();}
+    };
+    document.addEventListener("keydown",onKey);
+    return ()=>document.removeEventListener("keydown",onKey);
+  },[rateMode,drawerKey]);
+  function openOpsEvent(event:Event){if(bookingSaving||editSaving||bedSaving)return;setDraft(null);setEditError("");setSelected(event);}
   const metrics=useMemo(()=>{
     const roomIds=new Set(visibleRooms.map(room=>room.id));
     const scopedEvents=events.filter(event=>roomIds.has(event.roomId)&&new Date(event.start)<rangeEnd&&new Date(event.end)>rangeStart);
@@ -343,6 +387,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
     try{
       await updateConfirmedBookingPlacement(new FormData(event.currentTarget));
       setSelected(null);
+      setOpsMessage("Reserva atualizada com sucesso.");
       router.refresh();
     }catch(error){
       setEditError(error instanceof Error&&error.message&&!/digest/i.test(error.message)?error.message:"Não foi possível salvar. Confira as datas e a disponibilidade.");
@@ -362,6 +407,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         return;
       }
       setDraft(null);
+      setOpsMessage("Reserva confirmada com sucesso.");
       router.refresh();
     }catch(error){
       setBookingError(error instanceof Error&&error.message&&!/digest/i.test(error.message)
@@ -412,7 +458,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         <option value="">Todas as hospedagens</option>
         {rooms.map(room=><option key={room.id} value={room.id}>{room.roomNumber?room.roomNumber+" • ":""}{room.name}</option>)}
       </select>
-      <input aria-label="Buscar reserva ou hóspede" className="reservationMapSearch" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar hóspede..."/>
+      <input ref={searchRef} aria-label="Buscar reserva ou hóspede" title="Atalho: /" className="reservationMapSearch" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar hóspede, reserva… /"/>
     </div>
 
     {!rateMode&&<div className="calendarDirectCommandBar">
@@ -431,6 +477,18 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       <button type="button" onClick={()=>{setSearch("");setRoomFilter("");setShowOnlyAvailable(false);setSelected(null);setDraft(null);}}>Limpar filtros</button>
     </div>
 
+    {!rateMode&&<div className="calendarOpsCenter">
+      <div className="calendarOpsHeading"><div><span>RECEPÇÃO EXPRESS</span><strong>Central de operações</strong></div><div className="calendarOpsDate"><button type="button" aria-label="Dia operacional anterior" disabled={opsDay<=dayKey(rangeStart)||isPending} onClick={()=>setOpsDate(dayKey(new Date(Date.parse(opsDay+"T00:00:00Z")-DAY)))}>‹</button><input type="date" aria-label="Data operacional" value={opsDay} min={dayKey(rangeStart)} max={agendaLast} onChange={e=>{if(e.target.value>=dayKey(rangeStart)&&e.target.value<=agendaLast)setOpsDate(e.target.value);}}/><button type="button" aria-label="Próximo dia operacional" disabled={opsDay>=agendaLast||isPending} onClick={()=>setOpsDate(dayKey(new Date(Date.parse(opsDay+"T00:00:00Z")+DAY)))}>›</button><button type="button" disabled={refreshing||isPending||bookingSaving||editSaving||bedSaving} onClick={()=>startRefreshing(()=>router.refresh())}>{refreshing?"Atualizando…":"↻ Atualizar"}</button></div></div>
+      <div className="calendarOpsCards">
+        {([{key:"arrivals",label:"Chegadas pendentes",count:ops.arrivals.length,icon:"↘"},{key:"departures",label:"Saídas previstas",count:ops.departures.length,icon:"↗"},{key:"inhouse",label:"Em estadia",count:ops.inhouse.length,icon:"●"},{key:"beds",label:"Leitos a atribuir",count:ops.beds.length,icon:"◇"},{key:"free",label:"Quartos + leitos livres",count:ops.free,icon:"+"}] as const).map(item=><button type="button" key={item.key} className={"calendarOpsCard ops-"+item.key} aria-expanded={opsPanel===item.key} aria-pressed={opsPanel===item.key} onClick={()=>setOpsPanel(old=>old===item.key?null:item.key)}><span>{item.icon} {item.label}</span><strong>{item.count}</strong><small>{item.key==="free"?"de "+ops.total+" unidades":"Ver detalhes →"}</small></button>)}
+      </div>
+      {ops.total>0&&<div className="calendarOpsCapacity"><div><i style={{width:Math.round(ops.used/ops.total*100)+"%"}}/></div><small>{ops.used}/{ops.total} unidades ocupadas ou bloqueadas · estimativa do mapa</small></div>}
+      {opsPanel&&<div className="calendarOpsList"><div className="calendarOpsListHead"><strong>{opsTitle}</strong><button type="button" onClick={()=>setOpsPanel(null)}>Fechar</button></div>
+        {opsPanel==="free"?ops.capacity.length?ops.capacity.map(item=><div className="calendarOpsLine" key={item.room.id}><div><strong>{item.room.name}</strong><small>{item.blocked?"Bloqueio ou canal externo":item.free+" de "+item.total+" "+(item.room.sharedRoom?"leito(s)":"quarto(s)")+" livre(s)"}</small></div><button type="button" disabled={!item.free||bookingSaving||editSaving||bedSaving||isPending} onClick={()=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");setDraft({mode:"BOOKING",roomId:item.room.id,checkIn:opsDay,checkOut:dayKey(new Date(Date.parse(opsDay+"T00:00:00Z")+DAY))});}}>Reservar +</button></div>):<p>Nenhuma hospedagem no filtro.</p>:opsItems.length?opsItems.map(item=><button className="calendarOpsEvent" type="button" key={item.id} disabled={bookingSaving||editSaving||bedSaving} onClick={()=>openOpsEvent(item)}><div><strong>{item.guest||item.title}</strong><small>{item.room} · {eventStatusLabel(item)} · {item.guests||1} hóspede(s)</small></div><span>Abrir →</span></button>):<p>Nenhuma reserva nesta lista para a data selecionada.</p>}
+        <small>Dados das reservas ativas e hospedagens filtradas; a disponibilidade é confirmada pelo servidor.</small>
+      </div>}
+    </div>}
+    {opsMessage&&<div className="calendarOpsToast" role="status"><span>✓ {opsMessage}</span><button type="button" onClick={()=>setOpsMessage("")} aria-label="Dispensar mensagem">✕</button></div>}
     <div className="adminMetricStrip reservationMapMetrics">
       <div><small>Dias com ocupação ou bloqueio</small><strong>{metrics.occupancy}%</strong></div>
       <div><small>Entradas</small><strong>{metrics.arrivals}</strong></div>
@@ -542,13 +600,13 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
               className={"reservationMapEvent "+eventClass(event)+(draggable?" isDraggable":"")}
               style={{gridColumn:(start+2)+" / "+(end+2),gridRow:String(lanes.get(event.id)||1)}}
               title={`${event.guest||event.title} • ${event.room} • ${new Date(event.start).toLocaleDateString("pt-BR",{timeZone:"UTC"})} a ${new Date(event.end).toLocaleDateString("pt-BR",{timeZone:"UTC"})}`}
-              aria-label={`Abrir ${event.guest||event.title}, ${event.room}, ${event.status}`}
+              aria-label={`Abrir ${event.guest||event.title}, ${event.room}, ${eventStatusLabel(event)}`}
               aria-controls={selected?.id===event.id?"frontDeskReservationDrawer":undefined} aria-expanded={selected?.id===event.id}
               onDragStart={()=>{if(draggable){setDragging(event);setSelected(null);setDraft(null);}}}
               onDragEnd={()=>{setDragging(null);setDropKey("");}}
               onClick={()=>{setDraft(null);setEditError("");setSelected(event);}}
             >
-              <b>{event.guest||event.title}</b>{event.bedAssignments?.length? <small>{event.bedAssignments.length} leitos atribuídos</small>:null}{event.bedNumber&&<small>Cama {event.bedNumber} • {event.bedLevel==="BAIXA"?"Baixa":event.bedLevel==="MEDIA"?"Média":"Alta"}</small>}<small>{event.kind==="BOOKING"?event.status:event.source}</small>
+              <b>{event.guest||event.title}</b>{event.bedAssignments?.length? <small>{event.bedAssignments.length} leitos atribuídos</small>:null}{event.bedNumber&&<small>Cama {event.bedNumber} • {event.bedLevel==="BAIXA"?"Baixa":event.bedLevel==="MEDIA"?"Média":"Alta"}</small>}<small>{event.kind==="BOOKING"?eventStatusLabel(event):event.source}</small>
             </button>;
           })}
         </div>
@@ -628,7 +686,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
 
     {selected&&<aside key={drawerKey} ref={drawerRef} tabIndex={-1} role="region" aria-label="Detalhes da reserva" id="frontDeskReservationDrawer" className="reservationDetail reservationDetail50 frontDeskDrawer">
       <div className="reservationDetailHead">
-        <div><small>{selected.kind} • {selected.status}</small><h2>{selected.guest||selected.title}</h2><p>{selected.room} • {selected.source}</p></div>
+        <div><small>{eventStatusLabel(selected)} • {selected.source}</small><h2>{selected.guest||selected.title}</h2><p>{selected.room} • {selected.source}</p></div>
         <button type="button" disabled={editSaving||bedSaving} onClick={()=>setSelected(null)}>Fechar</button>
       </div>
 
