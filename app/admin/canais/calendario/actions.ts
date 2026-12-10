@@ -167,7 +167,7 @@ async function createMapBookingInternal(formData:FormData){
   const sync=await syncAccommodationChannels(accommodationId);
   if(sync.failures)throw new Error("Não foi possível atualizar todos os canais antes da reserva.");
 
-  const quote=await quoteAccommodation(accommodationId,checkIn,checkOut);
+  const quote=await quoteAccommodation(accommodationId,checkIn,checkOut,undefined,guests);
   if(!quote)throw new Error("Não há tarifa vendável para o período.");
 
   await prisma.$transaction(async tx=>{
@@ -335,7 +335,7 @@ export async function updateConfirmedBookingPlacement(formData:FormData){
   const sync=await syncAccommodationChannels(accommodationId);
   if(sync.failures)throw new Error("Não foi possível atualizar os canais antes da alteração.");
 
-  const quote=await quoteAccommodation(accommodationId,checkIn,checkOut);
+  const quote=await quoteAccommodation(accommodationId,checkIn,checkOut,undefined,booking.guests);
   if(!quote)throw new Error("Não há tarifa vendável para o novo período.");
 
   await prisma.$transaction(async tx=>{
