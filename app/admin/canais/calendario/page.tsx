@@ -21,7 +21,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
   const localDate=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
   const candidate=typeof params.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(params.date)?new Date(params.date+"T00:00:00Z"):null;
   const cursor=candidate&&Number.isFinite(candidate.getTime())&&candidate.toISOString().slice(0,10)===params.date?candidate:new Date(localDate+"T00:00:00Z");
-  const view=params.view==="7"||params.view==="30"||params.view==="MONTH"?params.view:"15";
+  const view=params.view==="7"||params.view==="15"||params.view==="30"||params.view==="MONTH"?params.view:"30";
   const from=view==="MONTH"?new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth(),1)):cursor;
   const to=view==="MONTH"?new Date(Date.UTC(from.getUTCFullYear(),from.getUTCMonth()+1,1)):new Date(from.getTime()+Number(view)*86400000);
   const initialDate=from.toISOString().slice(0,10);
