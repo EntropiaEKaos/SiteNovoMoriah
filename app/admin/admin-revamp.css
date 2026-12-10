@@ -780,3 +780,16 @@
 .adminRevamp .calendarRateFeedback{margin:0 12px}.adminRevamp .calendarRateFeedback.ok{background:#16443f;color:#bbf8e7}.adminRevamp .calendarRateFeedback.error{background:#472a38;color:#ffd5df}
 .adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateDrawer .calendarRateReset{border:1px solid #3f586c!important;background:#233648;color:#dceaf5;border-radius:999px!important}
 @media(max-width:760px){.adminRevamp .calendarRateIntro{align-items:flex-start;flex-direction:column}.adminRevamp .calendarRateCell b{font-size:11px}}
+
+
+/* MORIAH SOFT 8.6 — live quote summary */
+.adminRevamp .reservationDraft .calendarDraftQuote{padding:18px;border:1px solid #89e4d32b;border-radius:20px;background:radial-gradient(ellipse at top right,#24604f55,transparent 60%),#142c36;color:#e6f6f4;display:grid;gap:10px;min-width:0}
+.adminRevamp .calendarDraftQuoteHead,.adminRevamp .calendarDraftQuoteMeta{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.adminRevamp .calendarDraftQuoteHead>span{font-size:10px;letter-spacing:.11em;color:#89e4d3;font-weight:750}
+.adminRevamp .calendarDraftQuoteHead small{font-size:10px;background:#ffffff0b;border-radius:999px;padding:5px 8px}
+.adminRevamp .calendarDraftQuoteTotal{display:grid;gap:3px}
+.adminRevamp .calendarDraftQuoteTotal strong{font-size:34px;color:#a8f4df;letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1.15}
+.adminRevamp .calendarDraftQuoteTotal span,.adminRevamp .calendarDraftQuote>small{color:#a4bdc9;font-size:11px}
+.adminRevamp .calendarDraftQuoteMeta{padding-top:9px;border-top:1px solid #ffffff12;font-size:11px;color:#c8e1e2}
+.adminRevamp .calendarDraftQuote p{font-size:12px;line-height:1.5;margin:0}
+.adminRevamp .calendarDraftQuote .calendarDraftQuoteWarn{color:#ffe0a8}
