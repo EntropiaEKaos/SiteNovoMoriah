@@ -18,6 +18,10 @@ export async function loginAdmin(formData:FormData){
   const username=String(formData.get("user")||"").trim().toLowerCase();
   const password=String(formData.get("password")||"");
   if(!username||!password||!process.env.SESSION_SECRET)redirect("/admin/login?error=1");
+  if(process.env.MORIAH_PRIVATE_HOMOLOGATION==="1"){
+    const allowed=(process.env.MORIAH_HOMOLOGATION_USERS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+    if(!allowed.includes(username))redirect("/admin/login?error=1");
+  }
   const keyHash=await loginKey(username);
   const cutoff=new Date(Date.now()-WINDOW_MS);
   await prisma.adminLoginAttempt.deleteMany({where:{createdAt:{lt:cutoff}}});
