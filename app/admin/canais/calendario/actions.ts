@@ -464,3 +464,41 @@ export async function calendarBookingStatus(formData:FormData){
   await setBookingStatus(formData);
   revalidatePath("/admin/canais/calendario");
 }
+
+/* Calendar nightly price: stored in the same RateRule table consumed by public quotes. */
+export async function saveCalendarNightlyRate(formData:FormData):Promise<{ok:boolean;message:string}>{
+  await requireAdmin();
+  const accommodationId=String(formData.get("accommodationId")||"");
+  const first=String(formData.get("startsAt")||""),last=String(formData.get("endsAt")||"");
+  const raw=String(formData.get("price")||"").trim().replace(",",".");
+  const remove=formData.get("operation")==="remove";
+  const priority=-1000000;
+  const valid=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
+  if(!accommodationId||!valid(first)||!valid(last)||first>last)return {ok:false,message:"Selecione uma hospedagem e um período válido."};
+  const start=new Date(first+"T00:00:00Z"),end=new Date(last+"T23:59:59.999Z");
+  if(end.getTime()-start.getTime()>=31*86400000)return {ok:false,message:"Selecione até 31 diárias por vez."};
+  const cents=Math.round(Number(raw)*100);
+  if(!remove&&(!/^\d+(?:\.\d{1,2})?$/.test(raw)||!Number.isSafeInteger(cents)||cents<100||cents>100000000))return {ok:false,message:"Informe uma diária válida entre R$ 1 e R$ 1.000.000."};
+  try{
+    const count=await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${accommodationId}))`;
+      const room=await tx.accommodation.findFirst({where:{id:accommodationId,active:true},select:{id:true,priceCents:true,sharedRoom:true}});
+      if(!room)throw new Error("Hospedagem não encontrada.");
+      if(!remove&&room.priceCents&&((cents>room.priceCents*3)||(cents<room.priceCents/3))&&formData.get("confirmUnusual")!=="on")throw new Error("O valor difere muito da tarifa base. Confirme a revisão para continuar.");
+      const competing=await tx.rateRule.findMany({where:{accommodationId,active:true,adjustmentType:"FIXED_PRICE",priority:{lte:priority},AND:[{OR:[{startsAt:null},{startsAt:{lte:end}}]},{OR:[{endsAt:null},{endsAt:{gte:start}}]}]},select:{id:true}});
+      if(!remove&&competing.some(r=>!r.id.startsWith("calendar-night-")))throw new Error("Existe regra prioritária no período. Revise-a no módulo Preço dinâmico.");
+      let count=0;
+      for(let d=new Date(start);d<=end;d.setUTCDate(d.getUTCDate()+1)){
+        const date=d.toISOString().slice(0,10);
+        const id="calendar-night-"+accommodationId+"-"+date;
+        if(remove){count+=(await tx.rateRule.deleteMany({where:{id,accommodationId}})).count;continue;}
+        const data={accommodationId,name:"Calendário • "+date,adjustmentType:"FIXED_PRICE",adjustmentValue:cents,priority,active:true,weekdaysMask:null,extraGuestCents:null,minOccupancyPct:null,maxOccupancyPct:null,daysBeforeMin:null,daysBeforeMax:null,startsAt:new Date(date+"T00:00:00Z"),endsAt:new Date(date+"T23:59:59.999Z")};
+        await tx.rateRule.upsert({where:{id},create:{id,...data},update:data});
+        count++;
+      }
+      return count;
+    },{isolationLevel:"Serializable"});
+    revalidatePath("/admin/canais/calendario");revalidatePath("/admin/preco-dinamico");revalidatePath("/admin/tarifas");revalidatePath("/reservar");revalidatePath("/");
+    return {ok:true,message:remove?count+" ajuste(s) do calendário removido(s).":count+" diária(s) atualizada(s). Novas cotações usarão o novo valor antes de promoções."};
+  }catch(error){const message=error instanceof Error?error.message:"";return {ok:false,message:["Hospedagem não encontrada.","O valor difere muito da tarifa base. Confirme a revisão para continuar.","Existe regra prioritária no período. Revise-a no módulo Preço dinâmico."].includes(message)?message:"Não foi possível salvar as tarifas. Nenhuma alteração parcial foi aplicada. Atualize e tente novamente."};}
+}
