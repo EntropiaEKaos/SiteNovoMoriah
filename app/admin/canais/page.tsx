@@ -91,6 +91,7 @@ export default async function Page(){
       </div>
       <div className="adminPageHeroActions">
         <a className="adminSecondaryAction" href="/admin/canais/calendario">Calendário unificado →</a>
+        <a className="adminSecondaryAction" href="/admin/canais/beds24">Beds24 API V2 →</a>
       </div>
     </section>
 
