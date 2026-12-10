@@ -757,3 +757,26 @@
 @media(max-width:760px){.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationDraft.frontDeskDrawer{width:100%;padding:16px 16px 24px;border-radius:24px 24px 0 0!important;max-height:calc(100dvh - 72px)}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .reservationDetailHead{top:-16px;padding-top:16px}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid{gap:12px 9px}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .reservationDetailHead h2{font-size:24px}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid :is(input:not([type=hidden]),select,textarea){font-size:16px}}
 @media(max-width:360px){.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.adminRevamp .reservationDraft *{transition:none!important;animation:none!important}}
+
+
+/* MORIAH SOFT 8.5 — calendar pricing mode */
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateToggle{display:flex;align-items:center;gap:4px;padding:4px;background:#0e1926;border:1px solid #ffffff10;border-radius:999px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateToggle button{border:0!important;border-radius:999px!important;background:transparent;color:#c1d2e1;min-height:34px;padding:7px 15px;font-size:12px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateToggle button[aria-pressed=true]{background:#89e4d3;color:#123a36;box-shadow:0 4px 14px #5eead42b}
+.adminRevamp .calendarRateSurface{display:grid;gap:9px;min-width:0}
+.adminRevamp .calendarRateIntro{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 12px;padding:14px 16px;border-radius:15px;background:#172638;color:#e7eef6}
+.adminRevamp .calendarRateIntro p{font-size:12px;line-height:1.5;color:#a9bfd0;margin:4px 0 0;max-width:760px}
+.adminRevamp .calendarRateIntro>span{white-space:nowrap;font-size:11px;color:#89e4d3}
+.adminRevamp .calendarRateIntro i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#89e4d3;margin-right:5px}
+.adminRevamp .calendarRateRow{display:grid;min-width:100%;width:max-content;border-bottom:1px solid #ffffff0d;min-height:62px}
+.adminRevamp .calendarRateRow .reservationMapRoom{grid-row:1;display:flex;flex-direction:column;justify-content:center}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateCell{min-width:0;border:1px solid #ffffff09!important;border-radius:12px!important;background:#192939;color:#d7e6f1;margin:4px 2px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;transition:background .2s,box-shadow .2s,transform .2s}
+.adminRevamp .calendarRateCell b{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.adminRevamp .calendarRateCell small{font-size:8px;color:#a9bfd0;letter-spacing:.04em}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateCell.isManualRate{background:#1d4d43;color:#baf5e5;border-color:#89e4d33b!important}
+.adminRevamp .calendarRateCell.isManualRate small{color:#89e4d3}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateCell:hover{background:#27564b;box-shadow:0 0 0 1px #89e4d3;transform:translateY(-1px)}
+.adminRevamp .calendarRateNotice,.adminRevamp .calendarRateFeedback{padding:12px 14px;border-radius:14px;background:#1a3441;color:#d3e6ef;font-size:12px;line-height:1.5}
+.adminRevamp .calendarRateFeedback{margin:0 12px}.adminRevamp .calendarRateFeedback.ok{background:#16443f;color:#bbf8e7}.adminRevamp .calendarRateFeedback.error{background:#472a38;color:#ffd5df}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateDrawer .calendarRateReset{border:1px solid #3f586c!important;background:#233648;color:#dceaf5;border-radius:999px!important}
+@media(max-width:760px){.adminRevamp .calendarRateIntro{align-items:flex-start;flex-direction:column}.adminRevamp .calendarRateCell b{font-size:11px}}
