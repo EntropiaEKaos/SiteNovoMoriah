@@ -12,7 +12,8 @@ import {
   deleteManualBlock,
   updateConfirmedBookingPlacement,
   saveCalendarNightlyRate,
-  updateCalendarHousekeeping
+  updateCalendarHousekeeping,
+  registerCalendarPayment
 } from "./actions";
 
 type Event={
@@ -75,7 +76,7 @@ function eventStatusLabel(event:Event){
   if(event.kind==="MANUAL")return "Bloqueio manual";
   if(event.kind==="HOLD")return "Pré-reserva";
   if(event.kind==="CHANNEL")return "Canal externo";
-  return event.status==="CHECKED_IN"?"Hospedado":event.status==="CONFIRMED"?"Confirmada":event.status;
+  return event.status==="NEW"?"Solicitação pendente":event.status==="CONTACTED"?"Contatada":event.status==="CHECKED_IN"?"Hospedado":event.status==="CONFIRMED"?"Confirmada":event.status;
 }
 const normalizeSearch=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 
@@ -83,11 +84,12 @@ function eventClass(event:Event){
   if(event.kind==="MANUAL")return "isManual";
   if(event.kind==="HOLD")return "isHold";
   if(event.kind==="CHANNEL")return "isChannel";
+  if(event.status==="NEW"||event.status==="CONTACTED")return "isPendingRequest";
   if(event.status==="CHECKED_IN")return "isCheckedIn";
   return "isConfirmed";
 }
 
-export default function AdminCalendar({events,rooms,initialDate,initialView,focused,rates=[],housekeeping=[],overdue=[]}:{events:Event[];rooms:Room[];initialDate:string;initialView:ViewMode;focused:boolean;rates?:CalendarRate[];housekeeping?:CalendarHouseTask[];overdue?:OverdueStay[]}){
+export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate,initialView,focused,rates=[],housekeeping=[],overdue=[]}:{events:Event[];pendingEvents?:Event[];rooms:Room[];initialDate:string;initialView:ViewMode;focused:boolean;rates?:CalendarRate[];housekeeping?:CalendarHouseTask[];overdue?:OverdueStay[]}){
   const router=useRouter();
   const [isPending,startTransition]=useTransition();
   const today=useMemo(()=>new Date(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())+"T00:00:00Z"),[]);
@@ -176,6 +178,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   }
 
   const [showOnlyAvailable,setShowOnlyAvailable]=useState(false);
+  const [showRequests,setShowRequests]=useState(true);
   const [density,setDensity]=useState<"comfortable"|"compact">("comfortable");
   const [hoveredDay,setHoveredDay]=useState<string|null>(null);
   const [selectionStart,setSelectionStart]=useState<{roomId:string;date:string}|null>(null);
@@ -199,8 +202,8 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
     return ()=>document.removeEventListener("keydown",onKey);
   },[drawerKey,bookingSaving,editSaving,bedSaving]);
   useEffect(()=>{
-    if(selected&&!events.some(event=>event.id===selected.id))setSelected(null);
-  },[events,selected]);
+    if(selected&&!events.some(event=>event.id===selected.id)&&!pendingEvents.some(event=>event.id===selected.id))setSelected(null);
+  },[events,pendingEvents,selected]);
   const days=useMemo(()=>{
     if(view==="MONTH"){
       const first=new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth(),1));
@@ -226,7 +229,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   );
 
   const visibleEvents=useMemo(
-    ()=>events.filter(event=>{
+    ()=>(showRequests?[...events,...pendingEvents]:events).filter(event=>{
       if(roomFilter&&event.roomId!==roomFilter)return false;
       if(q&&![
         event.title,event.guest,event.room,event.status,eventStatusLabel(event),event.source,event.entityId,event.bedNumber?String(event.bedNumber):""
@@ -235,7 +238,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       const end=new Date(event.end);
       return start<rangeEnd&&end>rangeStart;
     }),
-    [events,roomFilter,q,rangeStart,rangeEnd]
+    [events,pendingEvents,showRequests,roomFilter,q,rangeStart,rangeEnd]
   );
 
   const opsDay=opsDate>=dayKey(rangeStart)&&opsDate<dayKey(rangeEnd)?opsDate:today>=rangeStart&&today<rangeEnd?dayKey(today):dayKey(rangeStart);
@@ -507,6 +510,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
 
     <div className="reservationLegend">
       <span><i className="isConfirmed"/>Confirmada</span>
+      <label className="calendarRequestToggle"><input type="checkbox" checked={showRequests} onChange={e=>setShowRequests(e.target.checked)}/><i className="isPendingRequest"/>Solicitações pendentes ({pendingEvents.filter(e=>!roomFilter||e.roomId===roomFilter).length})</label>
       <span><i className="isCheckedIn"/>Hospedado</span>
       <span><i className="isChannel"/>Canal externo</span>
       <span><i className="isHold"/>Hold</span>
@@ -535,7 +539,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         const label=blocked?"Bloqueio / conferir":room.sharedRoom?(pending?"Leitos a conferir":free+" leito(s) sem reserva"):(available?"Sem reserva":"Ocupado");
         return <article className="mobileAgendaRoom" key={room.id}>
           <div className="mobileAgendaRoomHead"><div><strong>{room.name}</strong><small>{room.sharedRoom?room.bedCount+" leitos":"Quarto privativo"}</small></div><span className={"mobileAgendaState "+(blocked||pending?"isWarning":available?"isFree":"isBusy")}>{label}</span></div>
-          {rows.map(e=><button type="button" key={e.id} className={"mobileAgendaEvent "+eventClass(e)} disabled={isPending} onClick={()=>{setDraft(null);setSelected(e);}}><span><strong>{e.title}</strong><small>{e.kind==="BOOKING"?(e.start.slice(0,10)===agendaDay?"Chegada · ":e.status==="CHECKED_IN"?"Hospedado · ":"Confirmada · ")+(e.guests||1)+" hóspede(s)":e.kind==="CHANNEL"?"Canal externo":e.kind==="HOLD"?"Bloqueio temporário":"Bloqueio manual"}</small></span><b aria-hidden="true">›</b></button>)}
+          {rows.map(e=><button type="button" key={e.id} className={"mobileAgendaEvent "+eventClass(e)} disabled={isPending} onClick={()=>{setDraft(null);setSelected(e);}}><span><strong>{e.title}</strong><small>{e.kind==="BOOKING"?eventStatusLabel(e)+" · "+(e.guests||1)+" hóspede(s)":e.kind==="CHANNEL"?"Canal externo":e.kind==="HOLD"?"Bloqueio temporário":"Bloqueio manual"}</small></span><b aria-hidden="true">›</b></button>)}
           {q&&all.length>rows.length&&<small>Há movimentações ocultas pela busca.</small>}
           {available&&<button type="button" className="mobileAgendaNew" disabled={isPending} onClick={()=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");setDraft({mode:"BOOKING",roomId:room.id,checkIn:agendaDay,checkOut:dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()+DAY))});}}>+ Nova reserva</button>}
         </article>;
@@ -615,7 +619,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
               onDragEnd={()=>{setDragging(null);setDropKey("");}}
               onClick={()=>{setDraft(null);setEditError("");setSelected(event);}}
             >
-              <b>{event.guest||event.title}</b>{event.bedAssignments?.length? <small>{event.bedAssignments.length} leitos atribuídos</small>:null}{event.bedNumber&&<small>Cama {event.bedNumber} • {event.bedLevel==="BAIXA"?"Baixa":event.bedLevel==="MEDIA"?"Média":"Alta"}</small>}<small>{event.kind==="BOOKING"?eventStatusLabel(event):event.source}</small>
+              <b>{event.guest||event.title}</b>{event.bedAssignments?.length? <small>{event.bedAssignments.length} leitos atribuídos</small>:null}{event.bedNumber&&<small>Cama {event.bedNumber} • {event.bedLevel==="BAIXA"?"Baixa":event.bedLevel==="MEDIA"?"Média":"Alta"}</small>}<small>{event.kind==="BOOKING"?eventStatusLabel(event):event.source}</small>{event.kind==="BOOKING"&&event.finance&&!event.finance.mixedCurrency&&event.finance.paidCents>0&&<small className="calendarPaymentChip">{event.valueCents!==null&&event.finance.paidCents>=event.valueCents+event.finance.extrasCents?"Quitada":event.valueCents!==null&&event.finance.paidCents>=Math.ceil((event.valueCents+event.finance.extrasCents)/2)?"50% ou mais pago":"Parcial pago"}</small>}
             </button>;
           })}
         </div>
@@ -706,7 +710,9 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         <div><small>Valor</small><b>{money(selected.valueCents,selected.currency)||"—"}</b></div>
       </div>
 
-      {selected.kind==="BOOKING"&&selected.finance&&<CalendarFinanceSnapshot event={events.find(e=>e.id===selected.id)||selected}/>}
+      {selected.kind==="BOOKING"&&selected.finance&&<CalendarFinanceSnapshot event={events.find(e=>e.id===selected.id)||pendingEvents.find(e=>e.id===selected.id)||selected}/>}
+      {selected.kind==="BOOKING"&&["NEW","CONTACTED","CONFIRMED","CHECKED_IN"].includes(selected.status)&&<CalendarPaymentEntry key={selected.id} event={events.find(e=>e.id===selected.id)||pendingEvents.find(e=>e.id===selected.id)||selected}/>}
+      {selected.kind==="BOOKING"&&["NEW","CONTACTED"].includes(selected.status)&&<div className="adminPageNote">Solicitação pendente: não bloqueia disponibilidade. Confirme individualmente na ficha após revisar os dados e a disponibilidade.</div>}
       {selected.bedNumber&&<div className="adminPageNote">Cama {selected.bedNumber} • {selected.bedLevel==="BAIXA"?"Baixa":selected.bedLevel==="MEDIA"?"Média":"Alta"}</div>}
       {selected.bedAssignments?.length?<div className="adminPageNote"><strong>Leitos do grupo</strong><p>{selected.bedAssignments.map(b=>"Triliche "+b.bedNumber+" · "+b.bedLevel).join(" / ")}</p></div>:null}
       {selected.notes&&<div className="adminPageNote">{selected.notes}</div>}
@@ -1144,4 +1150,38 @@ function CalendarConflicts({rooms,events,tasks,overdue,days,today,allRooms,busy,
     {shown.length>limit&&<button type="button" onClick={()=>setLimit(n=>n+20)}>Ver mais ({shown.length-limit})</button>}</div>
     <p className="calendarRateDisclaimer">Conflitos de inventário são avaliados por noite, com saída exclusiva. Uma ocorrência pode se repetir em noites diferentes. Alertas de canal e hold exigem conferência e podem corresponder à mesma reserva. Saídas atrasadas são consultadas separadamente, inclusive antes do período visível. O radar não cancela reservas, não modifica camas e não substitui as validações do servidor.</p>
   </div>;
+}
+
+function CalendarPaymentEntry({event}:{event:Event}){
+  const router=useRouter();
+  const [mode,setMode]=useState<"half"|"full"|"custom">("half");
+  const [method,setMethod]=useState("PIX");
+  const [amount,setAmount]=useState("");
+  const [lodging,setLodging]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [feedback,setFeedback]=useState<{ok:boolean;message:string}|null>(null);
+  const row=financeRow(event);
+  const parsed=(value:string)=>{const normalized=value.includes(",")?value.replace(/\./g,"").replace(",","."):value;return /^\d+(?:\.\d{1,2})?$/.test(normalized)?Math.round(Number(normalized)*100):NaN;};
+  const total=row.total??(parsed(lodging)+row.extras);
+  const due=mode==="half"?Math.max(0,Math.ceil(total/2)-row.paid):mode==="full"?Math.max(0,total-row.paid):parsed(amount);
+  const valid=Boolean(event.finance&&!event.finance.mixedCurrency&&event.currency==="BRL"&&Number.isSafeInteger(total)&&total>0&&Number.isSafeInteger(due)&&due>0&&due<=total-row.paid);
+  async function submit(e:React.FormEvent<HTMLFormElement>){
+    e.preventDefault();
+    if(busy||!valid||!window.confirm("Registrar "+money(due,"BRL")+" como valor já recebido? Nenhuma cobrança externa será feita."))return;
+    const form=new FormData(e.currentTarget);form.set("bookingId",event.entityId);form.set("expectedPaid",String(row.paid));form.set("expectedTotal",String(row.total??""));
+    setBusy(true);setFeedback(null);
+    try{const result=await registerCalendarPayment(form);setFeedback(result);if(result.ok){setAmount("");setLodging("");}router.refresh();}
+    catch{setFeedback({ok:false,message:"Não foi possível registrar. Atualize antes de repetir."});}
+    finally{setBusy(false);}
+  }
+  return <form className="calendarPaymentEntry" onSubmit={submit}>
+    <div><strong>Registrar valor recebido</strong><small>Informe o pagamento efetivamente recebido. Não confirma a reserva nem cobra o hóspede.</small></div>
+    {row.total===null&&<label>Valor total da hospedagem (R$)<input name="lodgingTotal" inputMode="decimal" value={lodging} onChange={e=>setLodging(e.target.value)} required placeholder="Ex.: 1200,00"/></label>}
+    <label>Pagamento<select name="mode" value={mode} onChange={e=>setMode(e.target.value as typeof mode)}><option value="half">Metade paga (até 50% acumulado)</option><option value="full">Total pago (quitar saldo)</option><option value="custom">Valor recebido personalizado</option></select></label>
+    {mode==="custom"&&<label>Valor recebido (R$)<input name="amount" inputMode="decimal" value={amount} onChange={e=>setAmount(e.target.value)} required placeholder="0,00"/></label>}
+    <label>Forma de pagamento<select name="method" value={method} onChange={e=>setMethod(e.target.value)}><option value="PIX">Pix</option><option value="CARD">Cartão</option><option value="CASH">Dinheiro</option><option value="TRANSFER">Transferência</option><option value="EXTERNAL">Externo</option></select></label>
+    <div className="calendarPaymentPreview"><small>Valor a registrar agora</small><b>{Number.isFinite(due)?money(due,"BRL"):"—"}</b><small>Saldo após lançamento: {Number.isFinite(total)&&Number.isFinite(due)?money(Math.max(0,total-row.paid-due),"BRL"):"—"}</small></div>
+    {feedback&&<p role={feedback.ok?"status":"alert"}>{feedback.message}</p>}
+    <button type="submit" disabled={!valid||busy}>{busy?"Registrando…":"Confirmar recebimento"}</button>
+  </form>;
 }
