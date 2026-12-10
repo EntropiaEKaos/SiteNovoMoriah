@@ -219,9 +219,12 @@ export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate
   const rangeEnd=useMemo(()=>new Date((days.at(-1)||today).getTime()+DAY),[days,today]);
   const [mobileView,setMobileView]=useState<"agenda"|"map">("agenda");
   const [agendaDate,setAgendaDate]=useState(initialDate);
+  const [requestListOpen,setRequestListOpen]=useState(true);
+  const [requestListLimit,setRequestListLimit]=useState(8);
   const [agendaFilter,setAgendaFilter]=useState<"all"|"arrivals"|"departures"|"requests"|"stays">("all");
   const [agendaExpanded,setAgendaExpanded]=useState<string[]>([]);
   const agendaDay=agendaDate>=dayKey(rangeStart)&&agendaDate<dayKey(rangeEnd)?agendaDate:dayKey(rangeStart);
+  useEffect(()=>{setAgendaDate(initialDate);setRequestListLimit(8);},[initialDate]);
   const agendaLast=dayKey(new Date(rangeEnd.getTime()-DAY));
   const agendaMatches=(e:Event)=>{const pending=e.status==="NEW"||e.status==="CONTACTED";const active=e.start.slice(0,10)<=agendaDay&&e.end.slice(0,10)>agendaDay;const departure=e.kind==="BOOKING"&&!pending&&e.end.slice(0,10)===agendaDay;return agendaFilter==="requests"?pending&&active:agendaFilter==="arrivals"?e.kind==="BOOKING"&&!pending&&e.start.slice(0,10)===agendaDay:agendaFilter==="departures"?departure:agendaFilter==="stays"?e.kind==="BOOKING"&&!pending&&active:active||departure;};
   const q=normalizeSearch(search);
@@ -244,6 +247,7 @@ export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate
     [events,pendingEvents,showRequests,roomFilter,q,rangeStart,rangeEnd]
   );
 
+  const scopedRequests=pendingEvents.filter(e=>(!roomFilter||e.roomId===roomFilter)&&e.start.slice(0,10)<dayKey(rangeEnd)&&e.end.slice(0,10)>dayKey(rangeStart)&&(!q||normalizeSearch([e.title,e.guest,e.room,e.status,eventStatusLabel(e),e.entityId].join(" ")).includes(q))).sort((a,b)=>a.start.localeCompare(b.start));
   const opsDay=opsDate>=dayKey(rangeStart)&&opsDate<dayKey(rangeEnd)?opsDate:today>=rangeStart&&today<rangeEnd?dayKey(today):dayKey(rangeStart);
   const ops=useMemo(()=>{
     const ids=new Set(visibleRooms.map(r=>r.id));
@@ -476,6 +480,11 @@ export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate
       <input ref={searchRef} aria-label="Buscar reserva ou hóspede" title="Atalho: /" className="reservationMapSearch" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar hóspede, reserva… /"/>
     </div>
 
+    {!rateMode&&!heatMode&&!radarMode&&!financeMode&&!houseMode&&!conflictMode&&<section className="calendarRequestInbox" aria-label="Solicitações pendentes do período">
+      <div className="calendarRequestInboxHead"><div><small>RESERVAS AGUARDANDO CONFERÊNCIA</small><strong>{scopedRequests.length} solicitações no período</strong><span>{rangeStart.toLocaleDateString("pt-BR",{timeZone:"UTC"})} a {new Date(rangeEnd.getTime()-DAY).toLocaleDateString("pt-BR",{timeZone:"UTC"})}</span></div><button type="button" onClick={()=>setRequestListOpen(v=>!v)} aria-expanded={requestListOpen}>{requestListOpen?"Recolher":"Ver solicitações"}</button></div>
+      <div className="calendarRequestInboxTools"><button type="button" onClick={()=>{setRoomFilter("");setSearch("");setShowRequests(true);setRequestListOpen(true);setAgendaFilter("all");navigate(today,"30");}}>Próximos 30 dias</button><button type="button" onClick={()=>{const d=new Date(Date.UTC(cursor.getUTCFullYear(),11,24));setRoomFilter("");setSearch("");setShowRequests(true);setRequestListOpen(true);setAgendaFilter("all");navigate(d,"15");}}>Natal e Réveillon</button><button type="button" onClick={()=>{setRoomFilter("");setSearch("");setShowRequests(true);}}>Limpar filtros</button></div>
+      {requestListOpen&&<><p>Solicitações não bloqueiam vagas automaticamente. Abra um registro para conferir e registrar o pagamento.</p>{scopedRequests.length?<div className="calendarRequestInboxRows">{scopedRequests.slice(0,requestListLimit).map(e=><button type="button" key={e.id} onClick={()=>openOpsEvent(e)}><span><strong>{e.guest||e.title}</strong><small>{e.room} · {new Date(e.start).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",timeZone:"UTC"})} → {new Date(e.end).toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit",timeZone:"UTC"})}</small></span><span>{eventStatusLabel(e)}<small>{e.finance?.paidCents?money(e.finance.paidCents,e.currency)+" recebido":"Sem pagamento registrado"}</small></span></button>)}</div>:<p>Nenhuma solicitação neste período ou filtro.</p>}{scopedRequests.length>requestListLimit&&<button type="button" onClick={()=>setRequestListLimit(v=>v+20)}>Ver mais ({scopedRequests.length-requestListLimit})</button>}</>}
+    </section>}
     {!rateMode&&!heatMode&&!radarMode&&!financeMode&&!houseMode&&!conflictMode&&<div className="calendarDirectCommandBar">
       <div><small>COMANDO AO CLICAR EM DIA LIVRE</small><b>{draftMode==="BOOKING"?"Nova reserva":"Novo bloqueio"}</b></div>
       <div>
