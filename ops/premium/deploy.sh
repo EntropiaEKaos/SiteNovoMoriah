@@ -16,6 +16,11 @@ MODE=${1:---check}
 mkdir -p "$ROOT/releases" "$ROOT/backups"
 exec 9>"$ROOT/premium-deploy.lock"
 flock -n 9 || { echo "Another Premium release is in progress."; exit 0; }
+# The real-data cutover is intentionally a manual operation. Do not recreate the app
+# using the demo database while homologation is marked as active or being prepared.
+if [[ -e "$ROOT/homologation.lock" ]]; then
+  echo "Real-data homologation is locked for manual release; leaving current container untouched."; exit 0
+fi
 current=$(docker inspect --format '{{.Config.Image}}' "$APP")
 current=${current##*:}
 [[ "$current" =~ ^[a-f0-9]{40}$ ]] || { echo "Current image is not revision-tagged; manual review required."; exit 1; }
