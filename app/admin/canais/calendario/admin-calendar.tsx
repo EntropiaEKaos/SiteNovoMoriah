@@ -95,6 +95,29 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
   const [draftOut,setDraftOut]=useState("");
   const [draftGuests,setDraftGuests]=useState(1);
   const [draftBeds,setDraftBeds]=useState<string[]>([]);
+  type DraftQuote={key:string;available:boolean;quote:{currency:string;nights:number;subtotalCents:number;discountCents:number;totalCents:number;averageNightCents:number;unitCount:number;unitLabel:string}|null};
+  const [draftQuote,setDraftQuote]=useState<DraftQuote|null>(null);
+  const [draftQuoteError,setDraftQuoteError]=useState("");
+  const [draftQuoteLoading,setDraftQuoteLoading]=useState(false);
+  const quoteKey=draft?.mode==="BOOKING"&&draftRoom&&draftIn&&draftOut&&draftIn<draftOut&&Number.isInteger(draftGuests)&&draftGuests>=1&&draftGuests<=50
+    ?new URLSearchParams({accommodationId:draftRoom,checkIn:draftIn,checkOut:draftOut,guests:String(draftGuests)}).toString():"";
+  useEffect(()=>{
+    setDraftQuote(null);setDraftQuoteError("");setDraftQuoteLoading(false);
+    if(!quoteKey)return;
+    const controller=new AbortController();
+    setDraftQuoteLoading(true);
+    const timer=setTimeout(async()=>{
+      try{
+        const response=await fetch("/api/rates/quote?"+quoteKey,{cache:"no-store",signal:controller.signal});
+        if(!response.ok)throw new Error("quote");
+        const data=await response.json();
+        if(!controller.signal.aborted)setDraftQuote({key:quoteKey,available:data.available===true,quote:data.quote??null});
+      }catch{if(!controller.signal.aborted)setDraftQuoteError("Não foi possível consultar a diária agora.");}
+      finally{if(!controller.signal.aborted)setDraftQuoteLoading(false);}
+    },180);
+    return ()=>{clearTimeout(timer);controller.abort();};
+  },[quoteKey]);
+  const activeDraftQuote=draftQuote?.key===quoteKey?draftQuote:null;
   const [expandedHostels,setExpandedHostels]=useState<string[]>([]);
   useEffect(()=>{
     if(draft){setDraftRoom(draft.roomId);setDraftIn(draft.checkIn);setDraftOut(draft.checkOut);setDraftGuests(1);setDraftBeds(draft.preferredBed?[draft.preferredBed]:[]);}
@@ -582,6 +605,15 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         <label>Telefone / WhatsApp<input name="phone" required autoComplete="tel"/></label>
         <label>E-mail<input name="email" type="email" autoComplete="email"/></label>
         <label className="span2">Observação interna<input name="internalNotes" placeholder="Opcional"/></label>
+        <div className="span2 calendarDraftQuote" aria-live="polite" aria-busy={draftQuoteLoading}>
+          <div className="calendarDraftQuoteHead"><span>COTAÇÃO DO SITE</span><small>{activeDraftQuote?.available?"Disponibilidade consultada":"Validação na confirmação"}</small></div>
+          {draftQuoteLoading?<p>Consultando diária atual…</p>:activeDraftQuote?.quote?<><div className="calendarDraftQuoteTotal"><strong>{money(activeDraftQuote.quote.totalCents,activeDraftQuote.quote.currency)}</strong><span>Valor total estimado</span></div>
+            <div className="calendarDraftQuoteMeta"><span>{activeDraftQuote.quote.nights} noite(s)</span><span>{activeDraftQuote.quote.unitCount} {activeDraftQuote.quote.unitLabel}(s)</span><span>{money(activeDraftQuote.quote.averageNightCents,activeDraftQuote.quote.currency)} / noite</span></div>
+            {activeDraftQuote.quote.discountCents>0&&<p>Descontos aplicados: {money(activeDraftQuote.quote.discountCents,activeDraftQuote.quote.currency)}</p>}
+            {!activeDraftQuote.available&&<p className="calendarDraftQuoteWarn">O site sinaliza indisponibilidade. O servidor verificará o inventário novamente ao confirmar.</p>}
+          </>:<p>{draftQuoteError||(quoteKey?"Sem tarifa vendável para este período ou quantidade.":"Selecione as datas e a quantidade de hóspedes.")}</p>}
+          <small>Estimativa atual, sujeita à validação de tarifa e disponibilidade na confirmação.</small>
+        </div>
         {bookingError&&<div className="span2 adminPageNote" role="alert">{bookingError}</div>}
         <button className="span2" disabled={bookingSaving||(draftBeds.length>0&&draftBeds.length!==draftGuests)}>{bookingSaving?"Validando reserva…":"Validar e confirmar reserva"}</button>
       </form>:<form action={createManualBlock} className="adminFormGrid cols3">
