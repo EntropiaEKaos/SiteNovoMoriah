@@ -516,3 +516,36 @@ export async function updateCalendarHousekeeping(formData:FormData):Promise<{ok:
     return {ok:true,message:status==="DONE"?"Tarefa concluída.":status==="IN_PROGRESS"?"Limpeza iniciada.":"Tarefa reaberta."};
   }catch{return {ok:false,message:"Não foi possível atualizar a tarefa. Tente novamente."};}
 }
+
+/** Register money already received, not a payment gateway charge. */
+export async function registerCalendarPayment(form:FormData):Promise<{ok:boolean;message:string}>{
+  await requireAdmin();
+  const id=String(form.get("bookingId")||""),mode=String(form.get("mode")||""),method=String(form.get("method")||"");
+  const expectedPaid=Number(form.get("expectedPaid")),expectedTotal=String(form.get("expectedTotal")??"");
+  const parseCents=(raw:string)=>{const clean=raw.trim().replace(/\s|R\$/gi,"");const normalized=clean.includes(",")?clean.replace(/\./g,"").replace(",","."):clean;const n=/^\d+(?:\.\d{1,2})?$/.test(normalized)?Math.round(Number(normalized)*100):NaN;return Number.isSafeInteger(n)&&n>0&&n<=100000000?n:NaN;};
+  if(!id||!["half","full","custom"].includes(mode)||!["PIX","CARD","CASH","TRANSFER","EXTERNAL"].includes(method)||!Number.isSafeInteger(expectedPaid)||expectedPaid<0)return {ok:false,message:"Confira os dados do pagamento."};
+  try{
+    return await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${id}))`;
+      const b=await tx.bookingLead.findUnique({where:{id},select:{status:true,quotedTotalCents:true,quotedCurrency:true,charges:{select:{amountCents:true}},payments:{where:{status:"PAID",OR:[{reference:null},{reference:{not:"RESTAURANT_FOLIO"}}]},select:{amountCents:true,currency:true}}}});
+      if(!b||!["NEW","CONTACTED","CONFIRMED","CHECKED_IN"].includes(b.status))return {ok:false,message:"Reserva indisponível para este lançamento."};
+      const currency=b.quotedCurrency||"BRL";
+      if(currency!=="BRL"||b.payments.some(p=>p.currency!==currency))return {ok:false,message:"Confira a moeda na ficha antes de registrar o pagamento."};
+      const paid=b.payments.reduce((sum,p)=>sum+p.amountCents,0),extras=b.charges.reduce((sum,p)=>sum+p.amountCents,0);
+      const oldTotal=b.quotedTotalCents===null?null:b.quotedTotalCents+extras;
+      if(paid!==expectedPaid||String(oldTotal??"")!==expectedTotal)return {ok:false,message:"A conta mudou. Atualize a reserva antes de repetir o lançamento."};
+      const lodging=b.quotedTotalCents??parseCents(String(form.get("lodgingTotal")||""));
+      if(!Number.isSafeInteger(lodging)||lodging<=0)return {ok:false,message:"Informe o valor total da hospedagem."};
+      const total=lodging+extras;
+      if(!Number.isSafeInteger(total)||total<=0||total>100000000)return {ok:false,message:"Total da conta inválido."};
+      const amount=mode==="half"?Math.max(0,Math.ceil(total/2)-paid):mode==="full"?Math.max(0,total-paid):parseCents(String(form.get("amount")||""));
+      if(!Number.isSafeInteger(amount)||amount<=0||amount>total-paid)return {ok:false,message:"O valor deve ser positivo e não ultrapassar o saldo. A meta escolhida pode já ter sido atingida."};
+      if(b.quotedTotalCents===null)await tx.bookingLead.update({where:{id},data:{quotedTotalCents:lodging,quotedCurrency:currency}});
+      const source=method==="EXTERNAL"?"EXTERNAL":"MANUAL";
+      const reference=mode==="half"?"CALENDAR_HALF":mode==="full"?"CALENDAR_FULL":"CALENDAR_CUSTOM";
+      await tx.payment.create({data:{bookingId:id,amountCents:amount,currency,method,source,reference}});
+      await tx.bookingAuditLog.create({data:{bookingId:id,action:"PAYMENT",details:{amountCents:amount,method,source,reference,mode,totalCents:total,previousPaidCents:paid,quotedTotalAdded:b.quotedTotalCents===null}}});
+      return {ok:true,message:"Pagamento recebido registrado com sucesso."};
+    },{isolationLevel:"Serializable"}).then(result=>{if(result.ok){revalidatePath("/admin/canais/calendario");revalidatePath("/admin/pms");revalidatePath("/admin/reservas");revalidatePath("/admin/reservas/"+id);}return result;});
+  }catch{return {ok:false,message:"Não foi possível registrar. Atualize a conta antes de tentar novamente."};}
+}
