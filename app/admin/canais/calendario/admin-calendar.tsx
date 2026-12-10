@@ -10,7 +10,8 @@ import {
   createManualBlock,
   createMapBooking,
   deleteManualBlock,
-  updateConfirmedBookingPlacement
+  updateConfirmedBookingPlacement,
+  saveCalendarNightlyRate
 } from "./actions";
 
 type Event={
@@ -41,6 +42,7 @@ type Room={
   capacity:number;
   sharedRoom:boolean;
   bedCount:number;
+  priceCents?:number|null;
 };
 
 type ViewMode="7"|"15"|"30"|"MONTH";
@@ -75,13 +77,14 @@ function eventClass(event:Event){
   return "isConfirmed";
 }
 
-export default function AdminCalendar({events,rooms,initialDate,initialView,focused}:{events:Event[];rooms:Room[];initialDate:string;initialView:ViewMode;focused:boolean}){
+export default function AdminCalendar({events,rooms,initialDate,initialView,focused,rates=[]}:{events:Event[];rooms:Room[];initialDate:string;initialView:ViewMode;focused:boolean;rates?:CalendarRate[]}){
   const router=useRouter();
   const [isPending,startTransition]=useTransition();
   const today=useMemo(()=>new Date(new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())+"T00:00:00Z"),[]);
   const cursor=useMemo(()=>new Date(initialDate+"T00:00:00Z"),[initialDate]);
   const view=initialView;
   const [roomFilter,setRoomFilter]=useState("");
+  const [rateMode,setRateMode]=useState(false);
   const [search,setSearch]=useState("");
   const [selected,setSelected]=useState<Event|null>(null);
   const [draft,setDraft]=useState<Draft>(null);
@@ -353,6 +356,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
     <div className="calendarPremiumHero"><div><span className="calendarPremiumEyebrow">MORIAH · CENTRAL DE HOSPEDAGENS</span><h1>Calendário de reservas</h1><p>Reservas e disponibilidade do período selecionado.</p></div><div className="calendarPremiumHeroAside"><span className="calendarLiveDot"/> Painel operacional <strong>{visibleRooms.length} hospedagens</strong></div></div>
     <div className="mobileCalendarQuickActions"><button type="button" onClick={()=>navigate(today,"7")}>Semana atual</button><button type="button" disabled={isPending||rooms.length===0} onClick={()=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");const room=visibleRooms[0]||rooms[0];const date=dayKey(rangeStart);setDraft({mode:"BOOKING",roomId:room.id,checkIn:date,checkOut:dayKey(new Date(rangeStart.getTime()+DAY))});}}>+ Nova reserva</button><a href="#mapa-de-camas">Mapa de leitos</a></div>
     <div className="reservationMapToolbar" aria-busy={isPending}>
+      <div className="calendarRateToggle" role="group" aria-label="Modo do calendário"><button type="button" aria-pressed={!rateMode} onClick={()=>setRateMode(false)}>Reservas</button><button type="button" aria-pressed={rateMode} onClick={()=>{setRateMode(true);setSelected(null);setDraft(null);}}>Tarifas R$</button></div>
       <div className="reservationMapNav" aria-label="Navegação do calendário">
         <button type="button" onClick={()=>move(-1)} aria-label="Período anterior" title="Período anterior">←</button>
         <button type="button" onClick={()=>navigate(view==="MONTH"?new Date(Date.UTC(today.getUTCFullYear(),today.getUTCMonth(),1)):today)}>Hoje</button>
@@ -426,7 +430,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       <button type="button" aria-pressed={mobileView==="agenda"} onClick={()=>setMobileView("agenda")}>Agenda diária</button>
       <button type="button" aria-pressed={mobileView==="map"} onClick={()=>setMobileView("map")}>Mapa de reservas</button>
     </div>
-    {mobileView==="agenda"&&<section className="mobileAgenda" aria-label="Agenda diária de hospedagens">
+    {!rateMode&&mobileView==="agenda"&&<section className="mobileAgenda" aria-label="Agenda diária de hospedagens">
       <div className="mobileAgendaDate"><button type="button" disabled={agendaDay<=dayKey(rangeStart)||isPending} aria-label="Dia anterior" onClick={()=>setAgendaDate(dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()-DAY)))}>‹</button><label>Data da agenda<input type="date" aria-label="Data da agenda" value={agendaDay} min={dayKey(rangeStart)} max={agendaLast} onChange={e=>{if(e.target.value>=dayKey(rangeStart)&&e.target.value<=agendaLast)setAgendaDate(e.target.value);}}/></label><button type="button" disabled={agendaDay>=agendaLast||isPending} aria-label="Próximo dia" onClick={()=>setAgendaDate(dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()+DAY)))}>›</button></div>
       <p className="mobileAgendaHint">Toque em uma reserva para abrir os detalhes. A disponibilidade final é validada pelo servidor.</p>
       {visibleRooms.length===0&&<p>Nenhuma hospedagem corresponde ao filtro.</p>}
@@ -447,7 +451,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         </article>;
       })}
     </section>}
-    <div className={"reservationMapScroll "+(mobileView==="agenda"?"hideMapOnMobile":"")} aria-busy={isPending} role="region" aria-label="Mapa de reservas por hospedagem e data" tabIndex={0}>
+    {rateMode?<CalendarRateGrid rooms={visibleRooms} days={days} rates={rates} gridTemplate={gridTemplate}/>:<div className={"reservationMapScroll "+(mobileView==="agenda"?"hideMapOnMobile":"")} aria-busy={isPending} role="region" aria-label="Mapa de reservas por hospedagem e data" tabIndex={0}>
       <div className="reservationMapHeader" style={{gridTemplateColumns:gridTemplate}}>
         <div className="reservationMapRoomHeader">HOSPEDAGEM</div>
         {days.map(day=><div className={"reservationMapDayHead"+(dayKey(day)===dayKey(today)?" isToday":"")+(hoveredDay===dayKey(day)?" isHoveredDay":"")} key={dayKey(day)}>
@@ -546,7 +550,7 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
         </section>}
         </div>;
       })}
-    </div>
+    </div>}
 
     {dragging&&<div className="calendarDragBanner"><b>Movendo {dragging.guest||dragging.title}</b><span>Solte em uma célula verde livre.</span></div>}
 
@@ -644,4 +648,43 @@ export default function AdminCalendar({events,rooms,initialDate,initialView,focu
       {selected.kind==="MANUAL"&&<form action={deleteManualBlock} onSubmit={event=>{if(!window.confirm("Remover este bloqueio de disponibilidade?"))event.preventDefault();}} style={{marginTop:18}}><input type="hidden" name="id" value={selected.entityId}/><button className="danger">Remover bloqueio manual</button></form>}
     </aside>}
   </section>;
+}
+
+type CalendarRate={date:string;roomId:string;cents:number;manual:boolean};
+function CalendarRateGrid({rooms,days,rates,gridTemplate}:{rooms:Room[];days:Date[];rates:CalendarRate[];gridTemplate:string}){
+  const router=useRouter();
+  const [editor,setEditor]=useState<{roomId:string;first:string;last:string;price:string}|null>(null);
+  const [saving,setSaving]=useState(false);
+  const [feedback,setFeedback]=useState<{ok:boolean;message:string}|null>(null);
+  const rateMap=useMemo(()=>new Map(rates.map(r=>[r.roomId+"|"+r.date,r])),[rates]);
+  const selected=rooms.find(r=>r.id===editor?.roomId);
+  const open=(room:Room,date:string)=>{const r=rateMap.get(room.id+"|"+date);setFeedback(null);setEditor({roomId:room.id,first:date,last:date,price:r?String(r.cents/100):""});};
+  async function save(operation:"save"|"remove"){
+    if(!editor||saving)return;
+    if(!window.confirm(operation==="save"?"Aplicar esta diária às novas cotações do site?":"Remover os ajustes feitos pelo calendário neste período?"))return;
+    const f=new FormData();f.set("accommodationId",editor.roomId);f.set("startsAt",editor.first);f.set("endsAt",editor.last);f.set("price",editor.price);f.set("operation",operation);
+    const proposed=Number(editor.price)*100,base=selected?.priceCents;
+    if(operation==="save"&&base&&((proposed>base*3)||(proposed<base/3))){if(!window.confirm("A tarifa está muito diferente da base. Você conferiu o valor?"))return;f.set("confirmUnusual","on");}
+    setSaving(true);setFeedback(null);
+    try{const result=await saveCalendarNightlyRate(f);setFeedback(result);if(result.ok){setEditor(null);router.refresh();}}catch{setFeedback({ok:false,message:"Falha ao salvar. Atualize e tente novamente."});}finally{setSaving(false);}
+  }
+  return <div className="calendarRateSurface">
+    <div className="calendarRateIntro"><div><strong>Tarifas por noite</strong><p>Clique em qualquer data, mesmo ocupada, para definir a diária de novas reservas. Valores de referência, antes de descontos; regras condicionais e restrições ainda podem influenciar a cotação.</p></div><span><i/> Ajuste do calendário</span></div>
+    {feedback&&<p role="status" className={"calendarRateFeedback "+(feedback.ok?"ok":"error")}>{feedback.message}</p>}
+    <div className="reservationMapScroll calendarRateScroll" role="region" aria-label="Tarifas por hospedagem e data" tabIndex={0}>
+      <div className="reservationMapHeader" style={{gridTemplateColumns:gridTemplate}}><div className="reservationMapRoomHeader">HOSPEDAGEM</div>{days.map(day=><div className="reservationMapDayHead" key={dayKey(day)}><small>{day.toLocaleDateString("pt-BR",{weekday:"short",timeZone:"UTC"})}</small><b>{day.getUTCDate()}</b></div>)}</div>
+      {rooms.map(room=><div className="calendarRateRow" key={room.id} style={{gridTemplateColumns:gridTemplate}}><div className="reservationMapRoom"><strong>{room.name}</strong><span>{room.sharedRoom?"Por cama":"Por quarto"}</span></div>{days.map(day=>{const date=dayKey(day),rate=rateMap.get(room.id+"|"+date);return <button type="button" key={date} className={"calendarRateCell "+(rate?.manual?"isManualRate":"")} onClick={()=>open(room,date)} title={"Editar diária de "+room.name+" em "+date} aria-label={"Editar diária de "+room.name+" em "+date+": "+(rate?money(rate.cents,"BRL"):"sem preço")}><b>{rate?(rate.cents/100).toLocaleString("pt-BR",{minimumFractionDigits:0,maximumFractionDigits:2}):"—"}</b><small>{rate?.manual?"EDITADA":"R$"}</small></button>})}</div>)}
+    </div>
+    {editor&&<aside className="reservationDetail reservationDraft frontDeskDrawer calendarRateDrawer" role="region" aria-label="Editar tarifa do calendário"><div className="reservationDetailHead"><div><small>REVENUE / TARIFAS</small><h2>Editar diária</h2><p>{selected?.name} · {selected?.sharedRoom?"por cama":"por quarto"}</p></div><button type="button" disabled={saving} onClick={()=>setEditor(null)}>Fechar</button></div>
+      <form className="adminFormGrid" onSubmit={e=>{e.preventDefault();void save("save");}}>
+      <label className="span2">Hospedagem<input readOnly value={selected?.name||""}/></label>
+      <label>Primeira noite<input type="date" required value={editor.first} onChange={e=>setEditor({...editor,first:e.target.value,last:e.target.value>editor.last?e.target.value:editor.last})}/></label>
+      <label>Última noite (inclusive)<input type="date" required min={editor.first} value={editor.last} onChange={e=>setEditor({...editor,last:e.target.value})}/></label>
+      <label className="span2">Nova diária (R$)<input type="number" required min="1" max="1000000" step="0.01" value={editor.price} onChange={e=>setEditor({...editor,price:e.target.value})}/></label>
+      <div className="span2 calendarRateNotice">Aplica uma diária fixa às novas cotações, antes de promoções. Não altera reservas existentes. Substitui ajustes dinâmicos e adicional por hóspede nas noites selecionadas.</div>
+      {feedback&&!feedback.ok&&<p className="span2 calendarRateFeedback error" role="alert">{feedback.message}</p>}
+      <button type="button" className="span2 calendarRateReset" disabled={saving} onClick={()=>void save("remove")}>Restaurar tarifa anterior do motor</button>
+      <button className="span2" disabled={saving||!editor.price}>{saving?"Salvando…":"Salvar diária no site"}</button>
+      </form></aside>}
+  </div>;
 }
