@@ -39,7 +39,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
         checkIn:{not:null,lt:to},
         checkOut:{not:null,gte:from}
       },
-      select:{id:true,checkIn:true,checkOut:true,name:true,status:true,accommodationId:true,accommodation:{select:{name:true}},guest:{select:{name:true}},guests:true,quotedTotalCents:true,quotedCurrency:true,source:true,message:true,bedNumber:true,bedLevel:true,bedAssignments:{select:{bedNumber:true,bedLevel:true}}},
+      select:{id:true,checkIn:true,checkOut:true,name:true,status:true,accommodationId:true,accommodation:{select:{name:true}},guest:{select:{name:true}},guests:true,quotedTotalCents:true,quotedCurrency:true,source:true,message:true,bedNumber:true,bedLevel:true,bedAssignments:{select:{bedNumber:true,bedLevel:true}},payments:{where:{status:"PAID",OR:[{reference:null},{reference:{not:"RESTAURANT_FOLIO"}}]},select:{amountCents:true,currency:true}},charges:{select:{amountCents:true}}},
       orderBy:{checkIn:"asc"}
     }),
     prisma.inventoryHold.findMany({
@@ -111,7 +111,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       notes:x.message,
       bedNumber:x.bedNumber,
       bedLevel:x.bedLevel,
-      bedAssignments:x.bedAssignments
+      bedAssignments:x.bedAssignments,
+      finance:{extrasCents:x.charges.reduce((sum,c)=>sum+c.amountCents,0),paidCents:x.payments.filter(p=>p.currency===(x.quotedCurrency||"BRL")).reduce((sum,p)=>sum+p.amountCents,0),mixedCurrency:x.payments.some(p=>p.currency!==(x.quotedCurrency||"BRL"))}
     })),
     ...holds.map(x=>({
       id:"hold:"+x.id,
