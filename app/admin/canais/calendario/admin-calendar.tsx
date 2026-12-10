@@ -924,6 +924,7 @@ function CalendarRevenueRadar({rooms,days,events,rates,today,busy,onBook,onRate}
     <div className="calendarRadarHeader"><div><small>REVENUE INTELLIGENCE</small><h2>Radar de oportunidades</h2><p>Encontre janelas livres dentro das datas carregadas e transforme disponibilidade em ações comerciais.</p></div><span className="calendarRadarLive">● Análise do inventário atual</span></div>
     <div className="calendarRadarStats"><div><small>Janelas disponíveis</small><strong>{shown.length}</strong><span>períodos sem interrupção</span></div><div><small>Capacidade comercial</small><strong>{totals.units}</strong><span>unidades-noite livres</span></div><div><small>Valor de referência</small><strong>{totals.known?money(totals.reference,"BRL"):"—"}</strong><span>{totals.known}/{totals.units} unidades-noite com preço</span></div><div><small>Lacunas curtas</small><strong>{totals.gaps}</strong><span>1–2 noites entre dias indisponíveis</span></div></div>
     <div className="calendarRadarFilters"><div role="group" aria-label="Tipo de acomodação">{([{key:"all",label:"Todas"},{key:"private",label:"Suítes"},{key:"shared",label:"Hostel"}] as const).map(x=><button type="button" key={x.key} aria-pressed={kind===x.key} onClick={()=>{setKind(x.key);setLimit(12);}}>{x.label}</button>)}</div><label>Mínimo de noites<select value={minNights} onChange={e=>{setMinNights(Number(e.target.value));setLimit(12);}}>{[1,2,3,5,7].map(n=><option key={n} value={n}>{n}+</option>)}</select></label><label>Ordenar por<select value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="date">Data mais próxima</option><option value="capacity">Maior capacidade livre</option><option value="reference">Maior valor de referência</option></select></label><label className="calendarRadarCheck"><input type="checkbox" checked={onlyGaps} onChange={e=>{setOnlyGaps(e.target.checked);setLimit(12);}}/> Apenas lacunas curtas</label></div>
+    <CalendarSmartPricing rooms={rooms} days={days} events={events} rates={rates} today={today} busy={busy} kind={kind} onRate={onRate}/>
     <div className="calendarRadarList">
       {shown.slice(0,limit).map(w=><article className="calendarRadarItem" key={w.room.id+"|"+w.first}><div className="calendarRadarIdentity"><div><small>{w.room.sharedRoom?"HOSTEL · LEITOS":"SUÍTE · QUARTO"}</small><strong>{w.room.name}</strong></div>{w.gap&&<span className="calendarRadarGap">Lacuna curta</span>}<span>{dateLabel(w.first)} → {dateLabel(checkout(w.last))} · {w.nights} noite(s)</span></div><div className="calendarRadarNumbers"><div><small>Capacidade mínima / noite</small><b>{w.minimumFree} {w.room.sharedRoom?"leito(s)":"quarto"}</b></div><div><small>Diária inicial de referência</small><b>{w.firstRate!==null?money(w.firstRate,"BRL"):"Sem tarifa"}</b></div><div><small>Valor bruto de referência</small><b>{w.knownUnitNights?money(w.referenceCents,"BRL"):"—"}</b>{w.knownUnitNights<w.unitNights&&<small>Preços incompletos</small>}</div></div><div className="calendarRadarActions"><button type="button" disabled={busy||w.firstRate===null} onClick={()=>onRate(w.room,w.first,w.last,w.firstRate===null?"":String(w.firstRate/100).replace(".",","))}>Revisar tarifa</button><button type="button" className="calendarRadarBook" disabled={busy} onClick={()=>onBook(w.room,w.first,w.last)}>+ Reservar</button></div></article>)}
       {!shown.length&&<div className="calendarRadarEmpty"><strong>Nenhuma oportunidade com estes filtros.</strong><p>Amplie o período, mude o tipo de hospedagem ou reduza o mínimo de noites.</p></div>}
@@ -969,5 +970,70 @@ function CalendarFinance({rooms,events,rangeStart,rangeEnd,today,busy,onOpen}:{r
       {!shown.length&&<tr><td colSpan={7}>Nenhuma reserva corresponde aos filtros.</td></tr>}
     </tbody></table></div>
     <p className="calendarRateDisclaimer">Contas integrais das reservas confirmadas ou hospedadas vinculadas às hospedagens filtradas, incluindo saídas no início do período. Não é fluxo de caixa do mês: pagamentos podem ter ocorrido fora das datas visíveis. Valores sem cotação ou com pagamentos em moedas diferentes exigem conferência e não entram no saldo conhecido. Restaurante excluído, conforme a ficha de hospedagem. Nenhum lançamento é criado aqui.</p>
+  </div>;
+}
+
+type SmartPricingIdea={room:Room;date:string;current:number;suggested:number;free:number;occupancy:number;lead:number;reason:string;direction:"up"|"down"};
+function CalendarSmartPricing({rooms,days,events,rates,today,busy,kind,onRate}:{rooms:Room[];days:Date[];events:Event[];rates:CalendarRate[];today:string;busy:boolean;kind:"all"|"private"|"shared";onRate:(room:Room,first:string,last:string,price:string)=>void}){
+  const [expanded,setExpanded]=useState(true);
+  const [direction,setDirection]=useState<"all"|"up"|"down">("all");
+  const [limit,setLimit]=useState(8);
+  const [discount,setDiscount]=useState(10);
+  const [increase,setIncrease]=useState(10);
+  const report=useMemo(()=>{
+    const selected=rooms.filter(r=>kind==="all"||(kind==="shared"?r.sharedRoom:!r.sharedRoom));
+    const priceMap=new Map(rates.map(r=>[r.roomId+"|"+r.date,r]));
+    const ideas:SmartPricingIdea[]=[];
+    let protectedCount=0,missingCount=0;
+    for(const day of days){
+      const date=dayKey(day);
+      const lead=Math.round((day.getTime()-Date.parse(today+"T00:00:00Z"))/DAY);
+      if(lead<0)continue;
+      const inventory=rooms.map(room=>{
+        const active=events.filter(e=>e.roomId===room.id&&e.start.slice(0,10)<=date&&e.end.slice(0,10)>date);
+        const total=room.sharedRoom?Math.max(0,room.bedCount):1;
+        const blocked=active.some(e=>e.kind!=="BOOKING");
+        const reserved=Math.min(total,room.sharedRoom?active.filter(e=>e.kind==="BOOKING").reduce((sum,e)=>sum+Math.max(1,e.guests||1),0):active.some(e=>e.kind==="BOOKING")?1:0);
+        return {room,total,blocked,reserved,free:blocked?0:Math.max(0,total-reserved)};
+      });
+      for(const unit of inventory.filter(x=>selected.some(r=>r.id===x.room.id)&&x.free>0)){
+        const {room}=unit;
+        const rate=priceMap.get(room.id+"|"+date);
+        if(rate?.manual){protectedCount++;continue;}
+        if(!rate||rate.cents<100||!room.priceCents||room.priceCents<100){missingCount++;continue;}
+        const peers=inventory.filter(x=>x.room.sharedRoom===room.sharedRoom&&!x.blocked);
+        const capacity=peers.reduce((sum,x)=>sum+x.total,0),reserved=peers.reduce((sum,x)=>sum+x.reserved,0);
+        if(capacity<=0)continue;
+        const occupancy=Math.round(reserved*100/capacity);
+        let delta=0,reason="";
+        if(occupancy>=75&&lead<=21){delta=increase;reason="Ocupação reservada de pelo menos 75% no tipo de hospedagem.";}
+        else if(occupancy>=60&&lead<=7){delta=Math.min(increase,5);reason="Mais de 60% reservado e chegada próxima.";}
+        else if(occupancy<=25&&lead<=3){delta=-discount;reason="Baixa ocupação reservada e até três dias para a chegada.";}
+        else if(occupancy<=40&&lead<=7){delta=-Math.min(discount,5);reason="Capacidade ociosa e chegada dentro de sete dias.";}
+        if(!delta)continue;
+        // Bound suggested moves against both the current reference and accommodation base.
+        const base=room.priceCents;
+        const floor=Math.max(100,Math.ceil(base*.85)),ceiling=Math.min(100000000,Math.floor(base*1.25));
+        const candidate=Math.round(rate.cents*(1+delta/100));
+        const suggested=delta>0?Math.min(candidate,ceiling):Math.max(candidate,floor);
+        if((delta>0&&suggested<=rate.cents)||(delta<0&&suggested>=rate.cents))continue;
+        ideas.push({room,date,current:rate.cents,suggested,free:unit.free,occupancy,lead,reason,direction:delta>0?"up":"down"});
+      }
+    }
+    ideas.sort((a,b)=>a.date.localeCompare(b.date)||Math.abs(b.suggested-b.current)*b.free-Math.abs(a.suggested-a.current)*a.free||a.room.name.localeCompare(b.room.name,"pt-BR"));
+    return {ideas,protectedCount,missingCount};
+  },[rooms,days,events,rates,today,kind,discount,increase]);
+  const shown=report.ideas.filter(x=>direction==="all"||x.direction===direction);
+  const label=(date:string)=>new Date(date+"T12:00:00Z").toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"2-digit",timeZone:"UTC"});
+  return <div className="calendarSmartPricing">
+    <div className="calendarSmartHeading"><div><small>SMART PRICING · APOIO À DECISÃO</small><strong>Sugestões de tarifas</strong><p>Regras transparentes de ocupação e antecedência. Nenhuma tarifa muda sem sua aprovação.</p></div><button type="button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?"Recolher":"Expandir"} · {report.ideas.length}</button></div>
+    {expanded&&<>
+      <div className="calendarSmartControls"><div className="calendarSmartLimits"><label>Redução máxima<select value={discount} onChange={e=>{setDiscount(Number(e.target.value));setLimit(8);}}>{[0,5,10,15].map(n=><option value={n} key={n}>{n}%</option>)}</select></label><label>Aumento máximo<select value={increase} onChange={e=>{setIncrease(Number(e.target.value));setLimit(8);}}>{[0,5,10,15,20].map(n=><option value={n} key={n}>{n}%</option>)}</select></label></div><div role="group" aria-label="Filtrar sugestões">{([{key:"all",label:"Todas"},{key:"down",label:"Reduções"},{key:"up",label:"Aumentos"}] as const).map(x=><button type="button" key={x.key} aria-pressed={direction===x.key} onClick={()=>{setDirection(x.key);setLimit(8);}}>{x.label}</button>)}</div></div>
+      <div className="calendarSmartSummary"><span>{report.ideas.filter(x=>x.direction==="down").length} reduções</span><span>{report.ideas.filter(x=>x.direction==="up").length} aumentos</span><span>{report.protectedCount} ajustes manuais preservados</span>{report.missingCount>0&&<span>{report.missingCount} diárias sem referência suficiente</span>}</div>
+      <div className="calendarSmartList">{shown.slice(0,limit).map(x=><div className="calendarSmartRow" key={x.room.id+"|"+x.date}><div className="calendarSmartIdentity"><strong>{x.room.name} · {label(x.date)}</strong><small>{x.reason} {x.free} unidade(s) livre(s) · {x.occupancy}% reservado no segmento · {x.lead} dia(s) de antecedência.</small></div><div className="calendarSmartPrice"><small>Atual de referência</small><b>{money(x.current,"BRL")}</b></div><div className="calendarSmartPrice"><small>Sugestão</small><b className={x.direction==="up"?"smartUp":"smartDown"}>{money(x.suggested,"BRL")} <span>{x.direction==="up"?"+":""}{((x.suggested-x.current)*100/x.current).toLocaleString("pt-BR",{maximumFractionDigits:1})}%</span></b></div><button type="button" disabled={busy} onClick={()=>onRate(x.room,x.date,x.date,String(x.suggested/100).replace(".",","))}>Revisar proposta →</button></div>)}
+      {!shown.length&&<p className="calendarSmartEmpty">Nenhuma proposta dentro dos limites escolhidos para as datas e hospedagens atuais.</p>}
+      {shown.length>limit&&<button type="button" onClick={()=>setLimit(v=>v+8)}>Ver mais sugestões ({shown.length-limit})</button>}</div>
+      <p className="calendarRateDisclaimer">Limites desta análise: 85% a 125% da tarifa base cadastrada, além dos percentuais escolhidos. Ajustes manuais do calendário são excluídos das sugestões. Ocupação usa reservas, não bloqueios, e considera somente as hospedagens filtradas. Não há previsão de demanda, custos, concorrentes ou garantia de lucro. A proposta é por noite e só vira tarifa fixa após revisão e salvamento no editor; promoções e restrições continuam aplicáveis.</p>
+    </>}
   </div>;
 }
