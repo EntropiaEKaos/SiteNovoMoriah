@@ -219,8 +219,11 @@ export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate
   const rangeEnd=useMemo(()=>new Date((days.at(-1)||today).getTime()+DAY),[days,today]);
   const [mobileView,setMobileView]=useState<"agenda"|"map">("agenda");
   const [agendaDate,setAgendaDate]=useState(initialDate);
+  const [agendaFilter,setAgendaFilter]=useState<"all"|"arrivals"|"departures"|"requests"|"stays">("all");
+  const [agendaExpanded,setAgendaExpanded]=useState<string[]>([]);
   const agendaDay=agendaDate>=dayKey(rangeStart)&&agendaDate<dayKey(rangeEnd)?agendaDate:dayKey(rangeStart);
   const agendaLast=dayKey(new Date(rangeEnd.getTime()-DAY));
+  const agendaMatches=(e:Event)=>{const pending=e.status==="NEW"||e.status==="CONTACTED";const active=e.start.slice(0,10)<=agendaDay&&e.end.slice(0,10)>agendaDay;const departure=e.kind==="BOOKING"&&!pending&&e.end.slice(0,10)===agendaDay;return agendaFilter==="requests"?pending&&active:agendaFilter==="arrivals"?e.kind==="BOOKING"&&!pending&&e.start.slice(0,10)===agendaDay:agendaFilter==="departures"?departure:agendaFilter==="stays"?e.kind==="BOOKING"&&!pending&&active:active||departure;};
   const q=normalizeSearch(search);
 
   const visibleRooms=useMemo(
@@ -526,11 +529,14 @@ export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate
     </div>
     {!rateMode&&!heatMode&&!radarMode&&!financeMode&&!houseMode&&!conflictMode&&mobileView==="agenda"&&<section className="mobileAgenda" aria-label="Agenda diária de hospedagens">
       <div className="mobileAgendaDate"><button type="button" disabled={agendaDay<=dayKey(rangeStart)||isPending} aria-label="Dia anterior" onClick={()=>setAgendaDate(dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()-DAY)))}>‹</button><label>Data da agenda<input type="date" aria-label="Data da agenda" value={agendaDay} min={dayKey(rangeStart)} max={agendaLast} onChange={e=>{if(e.target.value>=dayKey(rangeStart)&&e.target.value<=agendaLast)setAgendaDate(e.target.value);}}/></label><button type="button" disabled={agendaDay>=agendaLast||isPending} aria-label="Próximo dia" onClick={()=>setAgendaDate(dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()+DAY)))}>›</button></div>
-      <p className="mobileAgendaHint">Toque em uma reserva para abrir os detalhes. A disponibilidade final é validada pelo servidor.</p>
+      <div className="mobileAgendaDayStrip" aria-label="Dias do período">{days.map(d=>{const date=dayKey(d);return <button type="button" key={date} aria-pressed={date===agendaDay} onClick={()=>{setAgendaDate(date);setAgendaExpanded([]);}}><small>{d.toLocaleDateString("pt-BR",{weekday:"short",timeZone:"UTC"})}</small><strong>{d.getUTCDate()}</strong><small>{d.toLocaleDateString("pt-BR",{month:"short",timeZone:"UTC"})}</small></button>})}</div>
+      <div className="mobileAgendaFilters" role="group" aria-label="Filtrar agenda diária">{([{key:"all",label:"Tudo"},{key:"arrivals",label:"Chegadas"},{key:"departures",label:"Saídas"},{key:"stays",label:"Estadias"},{key:"requests",label:"Solicitações"}] as const).map(x=><button type="button" key={x.key} aria-pressed={agendaFilter===x.key} onClick={()=>{setAgendaFilter(x.key);setAgendaExpanded([]);}}>{x.label}</button>)}</div>
+      <p className="mobileAgendaHint">Toque em uma reserva para abrir os detalhes. Solicitações pendentes não bloqueiam a disponibilidade.</p>
       {visibleRooms.length===0&&<p>Nenhuma hospedagem corresponde ao filtro.</p>}
       {visibleRooms.map(room=>{
         const all=events.filter(e=>e.roomId===room.id&&e.start.slice(0,10)<=agendaDay&&e.end.slice(0,10)>agendaDay);
-        const rows=visibleEvents.filter(e=>e.roomId===room.id&&e.start.slice(0,10)<=agendaDay&&e.end.slice(0,10)>agendaDay);
+        const rows=[...visibleEvents,...events.filter(e=>e.kind==="BOOKING"&&e.end.slice(0,10)===agendaDay&&!visibleEvents.some(v=>v.id===e.id)&&(!q||normalizeSearch([e.guest,e.title,e.room,e.entityId].join(" ")).includes(q)))].filter(e=>e.roomId===room.id&&agendaMatches(e)).sort((a,b)=>Number(a.status==="NEW"||a.status==="CONTACTED")-Number(b.status==="NEW"||b.status==="CONTACTED")||a.start.localeCompare(b.start));
+        const displayRows=agendaExpanded.includes(room.id)?rows:rows.slice(0,5);
         const blocked=all.some(e=>e.kind!=="BOOKING");
         const used=all.filter(e=>e.kind==="BOOKING").reduce((sum,e)=>sum+Math.max(1,e.guests||1),0);
         const pending=room.sharedRoom&&all.some(e=>e.kind==="BOOKING"&&eventBeds(e).length<Math.max(1,e.guests||1));
@@ -539,8 +545,9 @@ export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate
         const label=blocked?"Bloqueio / conferir":room.sharedRoom?(pending?"Leitos a conferir":free+" leito(s) sem reserva"):(available?"Sem reserva":"Ocupado");
         return <article className="mobileAgendaRoom" key={room.id}>
           <div className="mobileAgendaRoomHead"><div><strong>{room.name}</strong><small>{room.sharedRoom?room.bedCount+" leitos":"Quarto privativo"}</small></div><span className={"mobileAgendaState "+(blocked||pending?"isWarning":available?"isFree":"isBusy")}>{label}</span></div>
-          {rows.map(e=><button type="button" key={e.id} className={"mobileAgendaEvent "+eventClass(e)} disabled={isPending} onClick={()=>{setDraft(null);setSelected(e);}}><span><strong>{e.title}</strong><small>{e.kind==="BOOKING"?eventStatusLabel(e)+" · "+(e.guests||1)+" hóspede(s)":e.kind==="CHANNEL"?"Canal externo":e.kind==="HOLD"?"Bloqueio temporário":"Bloqueio manual"}</small></span><b aria-hidden="true">›</b></button>)}
-          {q&&all.length>rows.length&&<small>Há movimentações ocultas pela busca.</small>}
+          {displayRows.map(e=><button type="button" key={e.id} className={"mobileAgendaEvent "+eventClass(e)} disabled={isPending} onClick={()=>{setDraft(null);setSelected(e);}}><span><strong>{e.title}</strong><small>{e.kind==="BOOKING"?(e.end.slice(0,10)===agendaDay?"Saída · ":e.start.slice(0,10)===agendaDay?"Entrada · ":"")+eventStatusLabel(e)+" · "+(e.guests||1)+" hóspede(s)":e.kind==="CHANNEL"?"Canal externo":e.kind==="HOLD"?"Bloqueio temporário":"Bloqueio manual"}</small></span><b aria-hidden="true">›</b></button>)}
+          {rows.length>5&&<button type="button" className="mobileAgendaExpand" onClick={()=>setAgendaExpanded(old=>old.includes(room.id)?old.filter(id=>id!==room.id):[...old,room.id])}>{agendaExpanded.includes(room.id)?"Mostrar menos":"Ver todas ("+rows.length+")"}</button>}
+          {!rows.length&&<small className="mobileAgendaHint">Nenhuma movimentação neste filtro.</small>}
           {available&&<button type="button" className="mobileAgendaNew" disabled={isPending} onClick={()=>{setSelected(null);setBookingError("");setDraftMode("BOOKING");setDraft({mode:"BOOKING",roomId:room.id,checkIn:agendaDay,checkOut:dayKey(new Date(new Date(agendaDay+"T00:00:00Z").getTime()+DAY))});}}>+ Nova reserva</button>}
         </article>;
       })}
