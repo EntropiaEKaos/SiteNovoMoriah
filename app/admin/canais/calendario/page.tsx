@@ -27,7 +27,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
   const initialDate=from.toISOString().slice(0,10);
   const endDate=to.toISOString().slice(0,10);
   const calendarUrl=(focus:boolean)=>"/admin/canais/calendario?date="+initialDate+"&view="+view+(focus?"&focus=1":"");
-  const [external,internal,holds,manual,rooms,widget,smoobuInbox]=await Promise.all([
+  const [external,internal,holds,manual,rooms,widget,smoobuInbox,housekeeping]=await Promise.all([
     prisma.channelBlock.findMany({
       where:{endsAt:{gt:from},startsAt:{lt:to}},
       select:{id:true,startsAt:true,endsAt:true,summary:true,integration:{select:{provider:true,accommodationId:true,accommodation:{select:{name:true}}}}},
@@ -58,7 +58,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       orderBy:[{roomNumber:"asc"},{name:"asc"}]
     }),
     focused?Promise.resolve(null):prisma.calendarWidgetSettings.findUnique({where:{id:"main"}}),
-    focused?Promise.resolve([]):prisma.smoobuReservationInbox.findMany({orderBy:{lastSeenAt:"desc"},take:100,select:{id:true,externalId:true,accommodationId:true,arrival:true,departure:true,reviewStatus:true,validationIssues:true}})
+    focused?Promise.resolve([]):prisma.smoobuReservationInbox.findMany({orderBy:{lastSeenAt:"desc"},take:100,select:{id:true,externalId:true,accommodationId:true,arrival:true,departure:true,reviewStatus:true,validationIssues:true}}),
+    prisma.housekeepingTask.findMany({where:{accommodation:{active:true},OR:[{scheduledFor:{gte:from,lt:to}},{status:{in:["PENDING","IN_PROGRESS"]},scheduledFor:{lt:from}}]},select:{id:true,accommodationId:true,bookingId:true,type:true,status:true,scheduledFor:true,notes:true},orderBy:{scheduledFor:"asc"}})
   ]);
 
   const [ratePlans,rateRules]=await Promise.all([
@@ -224,6 +225,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       initialDate={initialDate} initialView={view} focused={focused}
       events={events}
       rates={calendarRates}
+      housekeeping={housekeeping.map(t=>({...t,scheduledFor:t.scheduledFor.toISOString(),date:new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(t.scheduledFor)}))}
       rooms={rooms.map(r=>({
         id:r.id,
         name:r.name,
