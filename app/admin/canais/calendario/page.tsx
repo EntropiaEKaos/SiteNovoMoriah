@@ -37,7 +37,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       where:{
         status:{in:["CONFIRMED","CHECKED_IN"]},
         checkIn:{not:null,lt:to},
-        checkOut:{not:null,gt:from}
+        checkOut:{not:null,gte:from}
       },
       select:{id:true,checkIn:true,checkOut:true,name:true,status:true,accommodationId:true,accommodation:{select:{name:true}},guest:{select:{name:true}},guests:true,quotedTotalCents:true,quotedCurrency:true,source:true,message:true,bedNumber:true,bedLevel:true,bedAssignments:{select:{bedNumber:true,bedLevel:true}}},
       orderBy:{checkIn:"asc"}
