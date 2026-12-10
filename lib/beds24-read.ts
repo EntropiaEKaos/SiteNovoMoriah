@@ -32,7 +32,7 @@ async function read(endpoint:"properties"|"bookings",params:URLSearchParams){
   return rows;
 }
 export async function beds24Rooms(){
-  const rows=await read("properties",new URLSearchParams({includeRoomTypes:"true"}));
+  const rows=await read("properties",new URLSearchParams({includeAllRooms:"true"}));
   return rows.flatMap(p=>list(p.roomTypes).map(r=>({propertyId:id(p.id),propertyName:str(p.name),roomId:id(r.id),name:str(r.name)}))).filter(r=>r.propertyId&&r.roomId&&r.name);
 }
 export function validBedsDate(value:string){return /^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+"T12:00:00Z"))&&new Date(value+"T12:00:00Z").toISOString().slice(0,10)===value;}
