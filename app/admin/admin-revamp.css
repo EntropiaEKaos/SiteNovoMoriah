@@ -694,3 +694,33 @@
 @keyframes moriahSoftSlide{from{opacity:.6;transform:translateX(32px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:760px){.adminRevamp .calendarPremiumV7 .frontDeskDrawer{border-radius:23px 23px 0 0!important;animation:moriahNightReveal .22s ease-out both}.adminRevamp .calendarPremiumV7 .reservationMapEvent{padding-inline:6px}.adminRevamp .calendarPremiumV7 .reservationMapToolbar :is(button,input,select){min-height:44px}}
 @media(prefers-reduced-motion:reduce){.adminRevamp .calendarPremiumV7 *,.adminRevamp #mapa-de-camas *{animation:none!important;transition:none!important}}
+
+
+/* MORIAH SOFT 8.3 — override legacy global admin !important reset. */
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage{padding:16px 22px 32px!important;max-width:none!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage.calendarFocusPage{padding:14px 20px 28px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage section.calendarPremiumV7{border-radius:24px!important;min-height:0!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage section#mapa-de-camas{border-radius:24px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapToolbar{position:relative!important;top:auto!important;z-index:2!important;overflow:visible}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapMetrics{background:transparent!important;border:0!important;box-shadow:none!important;gap:10px!important;overflow:visible}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapMetrics>div{border:1px solid #ffffff0d!important;border-radius:18px!important;background:linear-gradient(145deg,#192b3b,#142333)!important;padding:15px 17px!important;min-height:64px;box-shadow:0 6px 18px #0002!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapMetrics small{letter-spacing:.015em!important;text-transform:none!important;font-size:11px!important;max-width:150px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapMetrics strong{font-size:25px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 :is(.reservationMapToolbar,.calendarEnhancedToolbar,.calendarDirectCommandBar,.reservationMapRoom,.calendarQuickCommands,.reservationDetailHead) button{border-radius:999px!important;font-weight:650;min-height:34px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapToolbar :is(input:not([type=checkbox]):not([type=radio]),select){border-radius:13px!important;border:1px solid #34485b!important;min-height:38px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapToolbar :is(input,select):focus{border-color:#89e4d3!important;box-shadow:0 0 0 3px #89e4d31c!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapEvent{border-radius:999px!important;border:0!important;min-height:0!important;margin:4px 3px!important;padding:5px 10px!important;box-shadow:0 3px 9px #0003,inset 0 0 0 1px #ffffff12!important;font-weight:650;line-height:1.2;transition:filter .2s var(--soft-ease),box-shadow .2s var(--soft-ease)!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapEvent[aria-expanded=true]{box-shadow:0 0 0 2px #89e4d3,0 0 16px #89e4d333!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapEvent small:last-child{font-size:8px!important;letter-spacing:0!important;opacity:.8}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapCellButton{border-radius:0!important;min-height:0!important;transform:none!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapScroll{border-radius:18px!important;max-height:min(72vh,780px)!important;min-height:220px;overflow:auto}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .hostelTimeline{border-radius:0!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .hostelTimelineCell{border-radius:7px!important;min-height:29px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .hostelQuickPicker{border-radius:16px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .hostelQuickGrid>button{border-radius:13px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .frontDeskDrawer :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border-radius:12px!important;border-color:#34485b!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage #mapa-de-camas [class*="_seat__"]{border-radius:14px!important;border:1px solid #ffffff16!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage #mapa-de-camas :is([class*="_dateControl__"] button,[class*="_today__"]){border-radius:999px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage #mapa-de-camas :is(input,select){border-radius:13px!important;border-color:#34485b!important}
+@media(max-width:760px){.adminApp.adminRevamp .adminWorkspace main.reservationMapPage,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage.calendarFocusPage{padding:8px 8px 82px!important}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapToolbar :is(button,input,select){min-height:44px!important}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapEvent{padding-inline:6px!important}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapMetrics>div{padding:10px!important}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapScroll{max-height:60vh!important}}
+@media(prefers-reduced-motion:reduce){.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 *{transition:none!important;animation:none!important}}
