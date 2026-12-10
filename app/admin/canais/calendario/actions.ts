@@ -502,3 +502,17 @@ export async function saveCalendarNightlyRate(formData:FormData):Promise<{ok:boo
     return {ok:true,message:remove?count+" ajuste(s) do calendário removido(s).":count+" diária(s) atualizada(s). Novas cotações usarão o novo valor antes de promoções."};
   }catch(error){const message=error instanceof Error?error.message:"";return {ok:false,message:["Hospedagem não encontrada.","O valor difere muito da tarifa base. Confirme a revisão para continuar.","Existe regra prioritária no período. Revise-a no módulo Preço dinâmico."].includes(message)?message:"Não foi possível salvar as tarifas. Nenhuma alteração parcial foi aplicada. Atualize e tente novamente."};}
 }
+
+/* Update the existing PMS housekeeping task, with a stale-state guard. */
+export async function updateCalendarHousekeeping(formData:FormData):Promise<{ok:boolean;message:string}>{
+  await requireAdmin();
+  const id=String(formData.get("id")||""),expected=String(formData.get("expected")||""),status=String(formData.get("status")||"");
+  const allowed=["PENDING","IN_PROGRESS","DONE"];
+  if(!id||!allowed.includes(expected)||!allowed.includes(status)||expected===status)return {ok:false,message:"Escolha uma mudança de status válida."};
+  try{
+    const updated=await prisma.housekeepingTask.updateMany({where:{id,status:expected},data:{status}});
+    if(updated.count!==1)return {ok:false,message:"Esta tarefa mudou em outro painel. Atualize antes de tentar novamente."};
+    revalidatePath("/admin/pms");revalidatePath("/admin/canais/calendario");
+    return {ok:true,message:status==="DONE"?"Tarefa concluída.":status==="IN_PROGRESS"?"Limpeza iniciada.":"Tarefa reaberta."};
+  }catch{return {ok:false,message:"Não foi possível atualizar a tarefa. Tente novamente."};}
+}
