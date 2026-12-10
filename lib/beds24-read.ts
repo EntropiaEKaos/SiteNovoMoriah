@@ -1,13 +1,15 @@
 import "server-only";
+import {readFileSync} from "node:fs";
 type RecordValue=Record<string,unknown>;
 const obj=(v:unknown):RecordValue=>v&&typeof v==="object"&&!Array.isArray(v)?v as RecordValue:{};
 const str=(v:unknown)=>typeof v==="string"?v.trim():"";
 const id=(v:unknown)=>/^\d{1,16}$/.test(String(v??""))?String(v):"";
 const list=(v:unknown)=>Array.isArray(v)?v.map(obj):[];
-export const beds24Configured=()=>Boolean(process.env.BEDS24_READ_TOKEN?.trim());
+function readToken(){if(process.env.MORIAH_PRIVATE_HOMOLOGATION!=="1")return "";try{return readFileSync("/run/moriah-beds24/read-token","utf8").trim();}catch{return "";}}
+export const beds24Configured=()=>Boolean(readToken());
 export class Beds24Error extends Error{}
 async function read(endpoint:"properties"|"bookings",params:URLSearchParams){
-  const token=process.env.BEDS24_READ_TOKEN?.trim();
+  const token=readToken();
   if(!token)throw new Beds24Error("Credencial de leitura não configurada na AWS.");
   const url=new URL("https://beds24.com/api/v2/"+endpoint);url.search=params.toString();
   const rows:RecordValue[]=[];
