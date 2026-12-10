@@ -88,6 +88,23 @@ async function valid(req:NextRequest){
 }
 
 export async function middleware(req:NextRequest){
+  // Real-data homologation is opt-in, private and fail-closed.
+  if(process.env.MORIAH_PRIVATE_HOMOLOGATION==="1"){
+    const path=req.nextUrl.pathname;
+    if(path==="/api/health"&&(req.method==="GET"||req.method==="HEAD"))return NextResponse.next();
+    if(path==="/admin/login")return NextResponse.next();
+    if(path==="/admin/setup")return new NextResponse("Configuração inicial indisponível na homologação.",{status:403});
+    if(!(await valid(req))){
+      if(path.startsWith("/api/")||req.method!=="GET")return new NextResponse("Acesso restrito à homologação.",{status:401});
+      const url=req.nextUrl.clone();url.pathname="/admin/login";url.search="";return NextResponse.redirect(url);
+    }
+    const allowed=(process.env.MORIAH_HOMOLOGATION_USERS||"").split(",").map(x=>x.trim().toLowerCase()).filter(Boolean);
+    try{
+      const raw=req.cookies.get(COOKIE)?.value||"";
+      const data=JSON.parse(decodeBase64Url(raw.slice(0,raw.lastIndexOf(".")))) as {username?:string};
+      if(!data.username||!allowed.includes(data.username.toLowerCase()))return new NextResponse("Conta não autorizada nesta homologação.",{status:403});
+    }catch{return new NextResponse("Acesso restrito à homologação.",{status:403});}
+  }
   const rewritten=restaurantRewrite(req);
   if(rewritten)return rewritten;
 
@@ -105,5 +122,5 @@ export async function middleware(req:NextRequest){
 }
 
 export const config={
-  matcher:["/((?!api/|_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|sw.js|icon.svg|apple-icon).*)"]
+  matcher:["/((?!_next/static|_next/image|favicon.ico|robots.txt|sitemap.xml|manifest.webmanifest|sw.js|icon.svg|apple-icon).*)"]
 };
