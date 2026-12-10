@@ -54,13 +54,27 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
     }),
     prisma.accommodation.findMany({
       where:{active:true},
-      select:{id:true,name:true,roomNumber:true,capacity:true,sharedRoom:true,bedCount:true},
+      select:{id:true,name:true,roomNumber:true,capacity:true,sharedRoom:true,bedCount:true,priceCents:true},
       orderBy:[{roomNumber:"asc"},{name:"asc"}]
     }),
     focused?Promise.resolve(null):prisma.calendarWidgetSettings.findUnique({where:{id:"main"}}),
     focused?Promise.resolve([]):prisma.smoobuReservationInbox.findMany({orderBy:{lastSeenAt:"desc"},take:100,select:{id:true,externalId:true,accommodationId:true,arrival:true,departure:true,reviewStatus:true,validationIssues:true}})
   ]);
 
+  const [ratePlans,rateRules]=await Promise.all([
+    prisma.ratePlan.findMany({where:{active:true,accommodationId:{in:rooms.map(r=>r.id)}},orderBy:{createdAt:"asc"},include:{overrides:{where:{startsAt:{lt:to},endsAt:{gt:from}},orderBy:{startsAt:"asc"}}}}),
+    prisma.rateRule.findMany({where:{active:true,adjustmentType:"FIXED_PRICE",accommodationId:{in:rooms.map(r=>r.id)},minOccupancyPct:null,maxOccupancyPct:null,daysBeforeMin:null,daysBeforeMax:null,AND:[{OR:[{startsAt:null},{startsAt:{lt:to}}]},{OR:[{endsAt:null},{endsAt:{gte:from}}]}]},orderBy:[{priority:"asc"},{createdAt:"asc"}]})
+  ]);
+  const calendarRates=rooms.flatMap(room=>{
+    const plan=ratePlans.find(p=>p.accommodationId===room.id);
+    return Array.from({length:Math.round((to.getTime()-from.getTime())/86400000)},(_,i)=>{
+      const day=new Date(from.getTime()+i*86400000+43200000),date=day.toISOString().slice(0,10);
+      const fixed=rateRules.find(r=>r.accommodationId===room.id&&(!r.startsAt||r.startsAt<=day)&&(!r.endsAt||r.endsAt>=day)&&(r.weekdaysMask==null||(r.weekdaysMask&(1<<day.getUTCDay()))!==0));
+      const override=plan?.overrides.find(r=>r.startsAt<=day&&r.endsAt>day);
+      const cents=fixed?.adjustmentValue??override?.priceCents??plan?.basePriceCents??room.priceCents;
+      return cents==null?[]:[{date,roomId:room.id,cents,manual:Boolean(fixed?.id.startsWith("calendar-night-"))}];
+    }).flat();
+  });
   const events=[
     ...external.map(x=>({
       id:"channel:"+x.id,
@@ -208,13 +222,15 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
     <AdminCalendar
       initialDate={initialDate} initialView={view} focused={focused}
       events={events}
+      rates={calendarRates}
       rooms={rooms.map(r=>({
         id:r.id,
         name:r.name,
         roomNumber:r.roomNumber,
         capacity:r.capacity,
         sharedRoom:r.sharedRoom,
-        bedCount:r.bedCount
+        bedCount:r.bedCount,
+        priceCents:r.priceCents
       }))}
     />
     <SharedBedMap rooms={rooms.map(r=>({id:r.id,name:r.name,roomNumber:r.roomNumber,bedCount:r.bedCount,sharedRoom:r.sharedRoom}))} events={events} from={initialDate} to={endDate}/>
