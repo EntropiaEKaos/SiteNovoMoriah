@@ -35,7 +35,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
     }),
     prisma.bookingLead.findMany({
       where:{
-        status:{in:["CONFIRMED","CHECKED_IN"]},
+        status:{in:["NEW","CONTACTED","CONFIRMED","CHECKED_IN"]},
         checkIn:{not:null,lt:to},
         checkOut:{not:null,gte:from}
       },
@@ -224,7 +224,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
 
     <AdminCalendar
       initialDate={initialDate} initialView={view} focused={focused}
-      events={events}
+      events={events.filter(e=>e.status!=="NEW"&&e.status!=="CONTACTED")}
+      pendingEvents={events.filter(e=>e.kind==="BOOKING"&&(e.status==="NEW"||e.status==="CONTACTED"))}
       rates={calendarRates}
       overdue={overdue.map(b=>({id:b.id,name:b.name,roomId:b.accommodationId||"",room:b.accommodation?.name||"Sem hospedagem",date:b.checkOut!.toISOString().slice(0,10)}))}
       housekeeping={housekeeping.map(t=>({...t,scheduledFor:t.scheduledFor.toISOString(),date:new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(t.scheduledFor)}))}
@@ -238,6 +239,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
         priceCents:r.priceCents
       }))}
     />
-    <SharedBedMap rooms={rooms.map(r=>({id:r.id,name:r.name,roomNumber:r.roomNumber,bedCount:r.bedCount,sharedRoom:r.sharedRoom}))} events={events} from={initialDate} to={endDate}/>
+    <SharedBedMap rooms={rooms.map(r=>({id:r.id,name:r.name,roomNumber:r.roomNumber,bedCount:r.bedCount,sharedRoom:r.sharedRoom}))} events={events.filter(e=>e.status!=="NEW"&&e.status!=="CONTACTED")} from={initialDate} to={endDate}/>
   </main>;
 }
