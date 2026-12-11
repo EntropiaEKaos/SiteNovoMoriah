@@ -72,7 +72,7 @@ export default async function AdminLayout({children}:{children:React.ReactNode})
           <Suspense fallback={<span className="adminToolPlaceholder" aria-label="Carregando notificações"/>}><Notifications userId={session.userId}/></Suspense>
           <Suspense fallback={<span className="adminToolPlaceholder" aria-label="Carregando turno"/>}><Presence userId={session.userId}/></Suspense>
         </div>
-        <div className="adminTopbarMeta"><Link href="/admin/canais/calendario">Calendário</Link><small>PMS • FOOD • CANAIS</small></div>
+        <div className="adminTopbarMeta"><Link href="/admin/canais/calendario">Calendário</Link><Link href="/admin/canais/booking-import">Booking · Reservas</Link><small>PMS • FOOD • CANAIS</small></div>
       </header>
       {children}
     </div>
