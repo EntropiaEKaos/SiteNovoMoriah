@@ -93,6 +93,7 @@ export default async function Page(){
         <a className="adminSecondaryAction" href="/admin/canais/calendario">Calendário unificado →</a>
         <a className="adminSecondaryAction" href="/admin/canais/beds24">Beds24 API V2 →</a>
         <a className="adminSecondaryAction" href="/admin/canais/little-hotelier">Little Hotelier · Importação →</a>
+        <a className="adminSecondaryAction" href="/admin/canais/booking-import">Booking · Importar reservas →</a>
       </div>
     </section>
 
