@@ -161,6 +161,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       </div>
       <div className="adminPageHeroActions">
         <a className="adminSecondaryAction" href="/admin/reservas">Reservas →</a>
+        <a className="adminSecondaryAction" href="/admin/canais/booking-import">Booking · Importadas e sem vínculo →</a>
         <a className="adminSecondaryAction" href="/admin/pms">PMS →</a>
       </div>
     </section>}
