@@ -76,6 +76,7 @@ function eventStatusLabel(event:Event){
   if(event.kind==="MANUAL")return "Bloqueio manual";
   if(event.kind==="HOLD")return "Pré-reserva";
   if(event.kind==="CHANNEL")return "Canal externo";
+  if(event.source==="BOOKING_FILE"&&(event.status==="NEW"||event.status==="CONTACTED"))return "Booking ativa · conferir PMS";
   return event.status==="NEW"?"Solicitação pendente":event.status==="CONTACTED"?"Contatada":event.status==="CHECKED_IN"?"Hospedado":event.status==="CONFIRMED"?"Confirmada":event.status;
 }
 const normalizeSearch=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
@@ -247,7 +248,10 @@ export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate
     [events,pendingEvents,showRequests,roomFilter,q,rangeStart,rangeEnd]
   );
 
-  const scopedRequests=pendingEvents.filter(e=>(!roomFilter||e.roomId===roomFilter)&&e.start.slice(0,10)<dayKey(rangeEnd)&&e.end.slice(0,10)>dayKey(rangeStart)&&(!q||normalizeSearch([e.title,e.guest,e.room,e.status,eventStatusLabel(e),e.entityId].join(" ")).includes(q))).sort((a,b)=>a.start.localeCompare(b.start));
+  const bookingImports=[...events,...pendingEvents].filter(e=>e.kind==="BOOKING"&&e.source==="BOOKING_FILE"&&new Date(e.start)<rangeEnd&&new Date(e.end)>rangeStart);
+  const unassignedBooking=bookingImports.filter(e=>!rooms.some(room=>room.id===e.roomId));
+  const visibleUnassigned=!roomFilter?unassignedBooking.filter(e=>!q||normalizeSearch([e.title,e.guest,e.room,e.source,eventStatusLabel(e),e.entityId].join(" ")).includes(q)):[];
+  const scopedRequests=pendingEvents.filter(e=>(!roomFilter||e.roomId===roomFilter)&&e.start.slice(0,10)<dayKey(rangeEnd)&&e.end.slice(0,10)>dayKey(rangeStart)&&(!q||normalizeSearch([e.title,e.guest,e.room,e.status,eventStatusLabel(e),e.source,e.entityId].join(" ")).includes(q))).sort((a,b)=>a.start.localeCompare(b.start));
   const opsDay=opsDate>=dayKey(rangeStart)&&opsDate<dayKey(rangeEnd)?opsDate:today>=rangeStart&&today<rangeEnd?dayKey(today):dayKey(rangeStart);
   const ops=useMemo(()=>{
     const ids=new Set(visibleRooms.map(r=>r.id));
@@ -480,6 +484,12 @@ export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate
       <input ref={searchRef} aria-label="Buscar reserva ou hóspede" title="Atalho: /" className="reservationMapSearch" value={search} onChange={event=>setSearch(event.target.value)} placeholder="Buscar hóspede, reserva… /"/>
     </div>
 
+    {!rateMode&&!heatMode&&!radarMode&&!financeMode&&!houseMode&&!conflictMode&&bookingImports.length>0&&<section className="calendarRequestInbox" aria-label="Central Booking do calendário">
+      <div className="calendarRequestInboxHead"><div><small>BOOKING.COM · IMPORTAÇÃO</small><strong>{bookingImports.length} reservas Booking no período</strong><span>{bookingImports.length-unassignedBooking.length} vinculadas · {unassignedBooking.length} aguardando acomodação</span></div><Link className="adminSecondaryAction" href="/admin/canais/booking-import">Central Booking →</Link></div>
+      <div className="calendarRequestInboxTools"><button type="button" onClick={()=>{setSearch("BOOKING_FILE");setRoomFilter("");setShowRequests(true);setRequestListOpen(true);setRequestListLimit(100);setAgendaFilter("all");setMobileView("map");}}>Mostrar somente Booking no mapa</button><button type="button" onClick={()=>{setSearch("");setRoomFilter("");setShowRequests(true);}}>Todas as reservas</button></div>
+      {unassignedBooking.length>0&&<><p>Atenção: reservas sem acomodação aparecem na faixa separada do mapa. Não bloqueiam quartos nem representam disponibilidade garantida. Abra a ficha para vincular a acomodação correta.</p><div className="calendarRequestInboxRows">{unassignedBooking.map(e=><button type="button" key={e.id} onClick={()=>openOpsEvent(e)}><span><strong>{e.guest||e.title}</strong><small>{new Date(e.start).toLocaleDateString("pt-BR",{timeZone:"UTC"})} → {new Date(e.end).toLocaleDateString("pt-BR",{timeZone:"UTC"})} · {e.guests||1} hóspede(s)</small></span><span>Sem vínculo<small>Abrir detalhes →</small></span></button>)}</div></>}
+      <p>Reservas ativas na Booking ainda pendentes no PMS não bloqueiam vagas. Confira a disponibilidade diretamente na Booking antes de vender.</p>
+    </section>}
     {!rateMode&&!heatMode&&!radarMode&&!financeMode&&!houseMode&&!conflictMode&&<section className="calendarRequestInbox" aria-label="Solicitações pendentes do período">
       <div className="calendarRequestInboxHead"><div><small>RESERVAS AGUARDANDO CONFERÊNCIA</small><strong>{scopedRequests.length} solicitações no período</strong><span>{rangeStart.toLocaleDateString("pt-BR",{timeZone:"UTC"})} a {new Date(rangeEnd.getTime()-DAY).toLocaleDateString("pt-BR",{timeZone:"UTC"})}</span></div><button type="button" onClick={()=>setRequestListOpen(v=>!v)} aria-expanded={requestListOpen}>{requestListOpen?"Recolher":"Ver solicitações"}</button></div>
       <div className="calendarRequestInboxTools"><button type="button" onClick={()=>{setRoomFilter("");setSearch("");setShowRequests(true);setRequestListOpen(true);setAgendaFilter("all");navigate(today,"30");}}>Próximos 30 dias</button><button type="button" onClick={()=>{const d=new Date(Date.UTC(cursor.getUTCFullYear(),11,24));setRoomFilter("");setSearch("");setShowRequests(true);setRequestListOpen(true);setAgendaFilter("all");navigate(d,"15");}}>Natal e Réveillon</button><button type="button" onClick={()=>{setRoomFilter("");setSearch("");setShowRequests(true);}}>Limpar filtros</button></div>
@@ -569,6 +579,11 @@ export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate
         </div>)}
       </div>
 
+      {visibleUnassigned.length>0&&<div className="frontDeskRoomGroup"><div className="reservationMapRow frontDeskLanes" style={{gridTemplateColumns:gridTemplate,gridTemplateRows:"repeat("+visibleUnassigned.length+",minmax(38px,auto))"}}>
+        <div className="reservationMapRoom" style={{gridColumn:1,gridRow:"1 / "+(visibleUnassigned.length+1)}}><small>BOOKING · CONFERÊNCIA</small><strong>Sem acomodação vinculada</strong><span>{visibleUnassigned.length} reservas · não bloqueiam inventário</span></div>
+        {days.map((day,i)=><div key={dayKey(day)} className="reservationMapCell" style={{gridColumn:i+2,gridRow:"1 / "+(visibleUnassigned.length+1),pointerEvents:"none"}}/>)}
+        {visibleUnassigned.map((e,i)=>{const start=Math.max(0,diffDays(new Date(e.start),rangeStart)),end=Math.min(days.length,diffDays(new Date(e.end),rangeStart));return end>start?<button type="button" key={e.id} className="reservationMapEvent isPendingRequest" style={{gridColumn:(start+2)+" / "+(end+2),gridRow:i+1}} onClick={()=>openOpsEvent(e)} title={(e.guest||e.title)+" · Booking · conferir acomodação"}><b>{e.guest||e.title}</b><small>Booking · vincular quarto</small></button>:null;})}
+      </div></div>}
       {visibleRooms.length===0&&<div className="calendarEmptyState" role="status">Nenhuma hospedagem corresponde aos filtros. Limpe os filtros para voltar a visualizar o mapa.</div>}
       {visibleRooms.map(room=>{
         const roomEvents=visibleEvents.filter(event=>event.roomId===room.id).sort((a,b)=>a.start.localeCompare(b.start));
@@ -728,7 +743,7 @@ export default function AdminCalendar({events,pendingEvents=[],rooms,initialDate
 
       {selected.kind==="BOOKING"&&selected.finance&&<CalendarFinanceSnapshot event={events.find(e=>e.id===selected.id)||pendingEvents.find(e=>e.id===selected.id)||selected}/>}
       {selected.kind==="BOOKING"&&["NEW","CONTACTED","CONFIRMED","CHECKED_IN"].includes(selected.status)&&<CalendarPaymentEntry key={selected.id} event={events.find(e=>e.id===selected.id)||pendingEvents.find(e=>e.id===selected.id)||selected}/>}
-      {selected.kind==="BOOKING"&&["NEW","CONTACTED"].includes(selected.status)&&<div className="adminPageNote">Solicitação pendente: não bloqueia disponibilidade. Confirme individualmente na ficha após revisar os dados e a disponibilidade.</div>}
+      {selected.kind==="BOOKING"&&["NEW","CONTACTED"].includes(selected.status)&&<div className="adminPageNote">{selected.source==="BOOKING_FILE"?"Reserva ativa na origem, pendente de validação no PMS.":"Solicitação pendente:"} Não bloqueia disponibilidade. Confirme individualmente na ficha após revisar os dados e a disponibilidade. <Link href={"/admin/reservas/"+selected.entityId}>Abrir ficha →</Link></div>}
       {selected.bedNumber&&<div className="adminPageNote">Cama {selected.bedNumber} • {selected.bedLevel==="BAIXA"?"Baixa":selected.bedLevel==="MEDIA"?"Média":"Alta"}</div>}
       {selected.bedAssignments?.length?<div className="adminPageNote"><strong>Leitos do grupo</strong><p>{selected.bedAssignments.map(b=>"Triliche "+b.bedNumber+" · "+b.bedLevel).join(" / ")}</p></div>:null}
       {selected.notes&&<div className="adminPageNote">{selected.notes}</div>}
