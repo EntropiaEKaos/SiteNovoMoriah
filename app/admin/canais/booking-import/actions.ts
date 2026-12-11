@@ -2,6 +2,7 @@
 import {prisma} from "../../../../lib/prisma";
 import {requireAdmin} from "../../../../lib/admin-auth";
 import {revalidatePath} from "next/cache";
+import {redirect} from "next/navigation";
 import {normalizeHotelier,hotelierDate} from "../../../../lib/little-hotelier-csv";
 export type BookingCsvRow={ref:string;name:string;room:string;arrival:string;departure:string;status:string;guests:number;units:number;totalCents:number;paymentLabel:string;roomId:string};
 export async function importBookingCsv(rows:BookingCsvRow[]){
@@ -49,4 +50,29 @@ export async function importBookingCsv(rows:BookingCsvRow[]){
  }
  revalidatePath("/admin/reservas");revalidatePath("/admin/canais/calendario");revalidatePath("/admin/canais/booking-import");
  return results;
+}
+
+export async function assignBookingImportRoom(form:FormData){
+ await requireAdmin();
+ if(process.env.MORIAH_PRIVATE_HOMOLOGATION!=="1")throw Error("Somente homologação privada.");
+ const id=String(form.get("bookingId")||""),roomId=String(form.get("roomId")||"");
+ let message="Acomodação vinculada; confira a disponibilidade e confirme a reserva na ficha.";
+ try{
+  await prisma.$transaction(async tx=>{
+   await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${"booking-room:"+id}))`;
+   const b=await tx.bookingLead.findUnique({where:{id},select:{id:true,source:true,status:true,accommodationId:true,guests:true}});
+   const a=await tx.bookingAuditLog.findFirst({where:{bookingId:id,action:"BOOKING_FILE_IMPORT"},select:{details:true}});
+   const d=a?.details&&typeof a.details==="object"&&!Array.isArray(a.details)?a.details:null;
+   const room=await tx.accommodation.findUnique({where:{id:roomId},select:{active:true,capacity:true,sharedRoom:true}});
+   if(!b||b.source!=="BOOKING_FILE"||!["NEW","CONTACTED"].includes(b.status)||b.accommodationId||!d||d.externalStatus!=="confirmed"||typeof d.roomType!=="string"||!room?.active||room.capacity<b.guests)throw Error("invalid");
+   const hostel=d.roomType==="Bunk Bed in Mixed Dormitory Room"&&d.units===d.guests;
+   const singleSuite=!d.roomType.includes(",")&&!hostel&&d.units===1;
+   if((!hostel&&!singleSuite)||room.sharedRoom!==hostel)throw Error("incompatible");
+   const changed=await tx.bookingLead.updateMany({where:{id,accommodationId:null,status:{in:["NEW","CONTACTED"]}},data:{accommodationId:roomId}});
+   if(changed.count!==1)throw Error("stale");
+   await tx.bookingAuditLog.create({data:{bookingId:id,action:"BOOKING_FILE_ROOM_ASSIGNED",details:{accommodationId:roomId}}});
+  },{isolationLevel:"Serializable"});
+ }catch{message="Não foi possível vincular. Confira capacidade, tipo de quarto e situação da reserva.";}
+ revalidatePath("/admin/canais/booking-import");revalidatePath("/admin/canais/calendario");revalidatePath("/admin/reservas");
+ redirect("/admin/canais/booking-import?message="+encodeURIComponent(message));
 }
