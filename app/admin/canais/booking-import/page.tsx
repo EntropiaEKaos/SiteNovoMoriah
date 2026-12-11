@@ -1,0 +1,12 @@
+import Link from "next/link";
+import {requireAdmin} from "../../../../lib/admin-auth";
+import {prisma} from "../../../../lib/prisma";
+import Importer from "./importer";
+export const dynamic="force-dynamic";
+export default async function Page(){
+ await requireAdmin();
+ const rooms=await prisma.accommodation.findMany({where:{active:true},select:{id:true,name:true,sharedRoom:true,capacity:true},orderBy:{name:"asc"}});
+ const audit=await prisma.bookingAuditLog.findMany({where:{action:"BOOKING_FILE_IMPORT"},include:{booking:{include:{accommodation:{select:{name:true}}}}},orderBy:{createdAt:"desc"},take:200});
+ const active=audit.filter(a=>a.details&&typeof a.details==="object"&&!Array.isArray(a.details)&&a.details.externalStatus==="confirmed");
+ return <main className="adminPage"><section className="adminPageHero"><div><small>MORIAH · CENTRAL BOOKING</small><h1>Reservas Booking.com</h1><p>Importação manual e conferência, sem conexão OTA automática.</p></div><div className="adminPageHeroActions"><Link className="adminSecondaryAction" href="/admin/canais/calendario?date=2026-12-01&view=MONTH">Mapa de dezembro →</Link><Link className="adminSecondaryAction" href="/admin/reservas?source=BOOKING_FILE">Fichas Booking →</Link></div></section>{process.env.MORIAH_PRIVATE_HOMOLOGATION==="1"?<Importer rooms={rooms}/>:<p>Disponível apenas na homologação privada.</p>}<section className="adminSectionCard"><h2>Reservas importadas ({audit.length})</h2><p>{active.length} ativas na origem · {audit.length-active.length} canceladas na origem · {active.filter(a=>!a.booking.accommodationId).length} aguardando vínculo.</p><div style={{overflowX:"auto"}}><table className="adminTable"><thead><tr><th>Referência</th><th>Hóspede</th><th>Entrada / saída</th><th>Acomodação</th><th>Booking / PMS</th><th>Abrir</th></tr></thead><tbody>{audit.map(a=>{const d=a.details&&typeof a.details==="object"&&!Array.isArray(a.details)?a.details:{};return <tr key={a.id}><td>{String(d.reference||"")}</td><td>{a.booking.name}</td><td>{a.booking.checkIn?.toISOString().slice(0,10)} → {a.booking.checkOut?.toISOString().slice(0,10)}</td><td>{a.booking.accommodation?.name||"Conferir vínculo"}<small>{String(d.roomType||"")}</small></td><td>{d.externalStatus==="confirmed"?"Ativa":"Cancelada"} / {a.booking.status}</td><td><Link href={"/admin/reservas/"+a.bookingId}>Abrir ficha</Link></td></tr>})}</tbody></table></div></section></main>;
+}
