@@ -60,23 +60,38 @@ export async function assignBookingImportRoom(form:FormData){
  await requireAdmin();
  if(process.env.MORIAH_PRIVATE_HOMOLOGATION!=="1")throw Error("Somente homologação privada.");
  const id=String(form.get("bookingId")||""),roomId=String(form.get("roomId")||"");
- let message="Acomodação vinculada; confira a disponibilidade e confirme a reserva na ficha.";
+ let message="Suíte vinculada e confirmada no PMS. A disponibilidade local foi atualizada.";
+ const errors={
+  invalid:"Reserva ou suíte incompatível. Confira a categoria original e os dados.",
+  duplicate:"A ficha possui referências múltiplas ou divergentes. Concilie antes de confirmar.",
+  conflict:"A suíte tem uma reserva, solicitação pendente, hold ou bloqueio nesse período.",
+  stale:"A reserva mudou. Atualize a página e confira novamente."
+ } as const;
  try{
+  if(!id||!roomId||form.get("confirmLocal")!=="yes")throw Error("invalid");
   await prisma.$transaction(async tx=>{
-   await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${"booking-room:"+id}))`;
-   const b=await tx.bookingLead.findUnique({where:{id},select:{id:true,source:true,status:true,accommodationId:true,guests:true}});
-   const a=await tx.bookingAuditLog.findFirst({where:{bookingId:id,action:"BOOKING_FILE_IMPORT"},select:{details:true}});
-   const d=a?.details&&typeof a.details==="object"&&!Array.isArray(a.details)?a.details:null;
+   await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${roomId}))`;
+   const b=await tx.bookingLead.findUnique({where:{id},select:{id:true,source:true,status:true,accommodationId:true,guests:true,checkIn:true,checkOut:true,checkedInAt:true,bedNumber:true,bedAssignments:{select:{id:true}}}});
    const room=await tx.accommodation.findUnique({where:{id:roomId},select:{active:true,capacity:true,sharedRoom:true}});
-   if(!b||b.source!=="BOOKING_FILE"||!["NEW","CONTACTED"].includes(b.status)||b.accommodationId||!d||d.externalStatus!=="confirmed"||typeof d.roomType!=="string"||!room?.active||room.capacity<b.guests)throw Error("invalid");
-   const hostel=d.roomType==="Bunk Bed in Mixed Dormitory Room"&&d.units===d.guests;
-   const singleSuite=!d.roomType.includes(",")&&!hostel&&d.units===1;
-   if((!hostel&&!singleSuite)||room.sharedRoom!==hostel)throw Error("incompatible");
-   const changed=await tx.bookingLead.updateMany({where:{id,accommodationId:null,status:{in:["NEW","CONTACTED"]}},data:{accommodationId:roomId}});
+   if(!b||b.source!=="BOOKING_FILE"||!["NEW","CONTACTED"].includes(b.status)||b.accommodationId||b.checkedInAt||b.bedNumber!==null||b.bedAssignments.length||!b.checkIn||!b.checkOut||b.checkIn>=b.checkOut||!Number.isInteger(b.guests)||b.guests<1||!room?.active||room.sharedRoom||room.capacity<b.guests)throw Error("invalid");
+   if(form.get("expectedArrival")!==b.checkIn.toISOString().slice(0,10)||form.get("expectedDeparture")!==b.checkOut.toISOString().slice(0,10)||Number(form.get("expectedGuests"))!==b.guests)throw Error("stale");
+   const logs=await tx.bookingAuditLog.findMany({where:{bookingId:id,action:"BOOKING_FILE_IMPORT"},select:{details:true}});
+   if(logs.length!==1)throw Error("duplicate");
+   const d=logs[0].details&&typeof logs[0].details==="object"&&!Array.isArray(logs[0].details)?logs[0].details:null;
+   if(!d||d.externalStatus!=="confirmed"||d.roomType!=="Suite"||d.units!==1||d.guests!==b.guests||typeof d.reference!=="string"||d.reference!==form.get("expectedReference"))throw Error("invalid");
+   const overlaps={accommodationId:roomId,checkIn:{lt:b.checkOut},checkOut:{gt:b.checkIn}};
+   const [bookings,holds,manual,channels]=await Promise.all([
+    tx.bookingLead.count({where:{...overlaps,id:{not:id},status:{in:["NEW","CONTACTED","CONFIRMED","CHECKED_IN"]}}}),
+    tx.inventoryHold.count({where:{...overlaps,expiresAt:{gt:new Date()}}}),
+    tx.manualInventoryBlock.count({where:{accommodationId:roomId,startsAt:{lt:b.checkOut},endsAt:{gt:b.checkIn}}}),
+    tx.channelBlock.count({where:{integration:{accommodationId:roomId},startsAt:{lt:b.checkOut},endsAt:{gt:b.checkIn}}})
+   ]);
+   if(bookings||holds||manual||channels)throw Error("conflict");
+   const changed=await tx.bookingLead.updateMany({where:{id,accommodationId:null,status:b.status,source:"BOOKING_FILE",checkIn:b.checkIn,checkOut:b.checkOut,guests:b.guests},data:{accommodationId:roomId,status:"CONFIRMED"}});
    if(changed.count!==1)throw Error("stale");
-   await tx.bookingAuditLog.create({data:{bookingId:id,action:"BOOKING_FILE_ROOM_ASSIGNED",details:{accommodationId:roomId}}});
+   await tx.bookingAuditLog.create({data:{bookingId:id,action:"BOOKING_FILE_ROOM_ASSIGNED",details:{accommodationId:roomId,reference:d.reference,previousStatus:b.status,newStatus:"CONFIRMED",checkedPending:true,method:"admin_confirmed_suite"}}});
   },{isolationLevel:"Serializable"});
- }catch{message="Não foi possível vincular. Confira capacidade, tipo de quarto e situação da reserva.";}
- revalidatePath("/admin/canais/booking-import");revalidatePath("/admin/canais/calendario");revalidatePath("/admin/reservas");
+ }catch(e){const k=e instanceof Error?e.message:"";message=Object.prototype.hasOwnProperty.call(errors,k)?errors[k as keyof typeof errors]:"Não foi possível confirmar. Atualize a página e tente novamente.";}
+ revalidatePath("/admin/canais/booking-import");revalidatePath("/admin/canais/calendario");revalidatePath("/admin/reservas");revalidatePath("/admin/reservas/"+id);revalidatePath("/admin/pms");revalidatePath("/reservar");
  redirect("/admin/canais/booking-import?message="+encodeURIComponent(message));
 }
