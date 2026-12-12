@@ -28,6 +28,7 @@ const auditLabels:Record<string,string>={
   RESTAURANT_FOLIO_SETTLED:"Consumo do restaurante liquidado",
   DATES_CHANGED_FROM_CALENDAR:"Datas alteradas pelo mapa",
   BOOKING_PROFILE_UPDATED:"Dados da reserva atualizados",
+  BED_CHANGED_FROM_CALENDAR:"Leito alterado pelo calendário",
   COMPANION_ADDED:"Acompanhante adicionado",
   COMPANION_REMOVED:"Acompanhante removido"
 };
@@ -40,6 +41,7 @@ export default async function BookingDetail({params}:{params:Promise<{id:string}
     where:{id},
     include:{
       accommodation:true,
+      bedAssignments:{orderBy:[{bedNumber:"asc"},{bedLevel:"asc"}]},
       guest:true,
       payments:{orderBy:{paidAt:"desc"}},
       charges:{orderBy:{createdAt:"asc"}},
@@ -55,8 +57,8 @@ export default async function BookingDetail({params}:{params:Promise<{id:string}
   if(!booking)notFound();
 
   const isShared=Boolean(booking.accommodation?.sharedRoom);
-  const bedOccupants=isShared&&booking.accommodationId&&booking.checkIn&&booking.checkOut?await prisma.bookingLead.findMany({where:{id:{not:booking.id},accommodationId:booking.accommodationId,bedNumber:{not:null},status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}},select:{id:true,name:true,bedNumber:true,bedLevel:true,checkIn:true,checkOut:true}}):[];
-  const pendingBedBookings=isShared&&booking.accommodationId&&booking.checkIn&&booking.checkOut?await prisma.bookingLead.count({where:{id:{not:booking.id},accommodationId:booking.accommodationId,bedNumber:null,status:{in:["CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}}}):0;
+  const bedOccupants=isShared&&booking.accommodationId&&booking.checkIn&&booking.checkOut?await prisma.bookingLead.findMany({where:{id:{not:booking.id},accommodationId:booking.accommodationId,OR:[{bedNumber:{not:null}},{bedAssignments:{some:{}}}],status:{in:["NEW","CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}},select:{id:true,name:true,bedNumber:true,bedLevel:true,checkIn:true,checkOut:true,bedAssignments:{select:{bedNumber:true,bedLevel:true}}}}):[];
+  const pendingBedBookings=isShared&&booking.accommodationId&&booking.checkIn&&booking.checkOut?await prisma.bookingLead.count({where:{id:{not:booking.id},accommodationId:booking.accommodationId,bedNumber:null,bedAssignments:{none:{}},status:{in:["CONFIRMED","CHECKED_IN"]},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}}}):0;
   const pendingBedHolds=isShared&&booking.accommodationId&&booking.checkIn&&booking.checkOut?await prisma.inventoryHold.count({where:{accommodationId:booking.accommodationId,expiresAt:{gt:new Date()},checkIn:{lt:booking.checkOut},checkOut:{gt:booking.checkIn}}}):0;
 
   const paid=booking.payments
@@ -108,7 +110,7 @@ export default async function BookingDetail({params}:{params:Promise<{id:string}
           <div className="adminStatusLine"><span>Entrada</span><b>{booking.checkIn?.toLocaleDateString("pt-BR")||"—"}</b></div>
           <div className="adminStatusLine"><span>Saída</span><b>{booking.checkOut?.toLocaleDateString("pt-BR")||"—"}</b></div>
           <div className="adminStatusLine"><span>Hóspedes declarados</span><b>{booking.guests}</b></div>
-          {booking.accommodation?.sharedRoom&&<div className="adminStatusLine"><span>Cama atribuída</span><b>{booking.bedNumber?`${booking.bedNumber>Math.ceil((booking.accommodation?.bedCount||0)/3)?"Numeração antiga — cama":"Triliche"} ${booking.bedNumber} • ${booking.bedLevel==="BAIXA"?"Baixa":booking.bedLevel==="MEDIA"?"Média":booking.bedLevel==="ALTA"?"Alta":"—"}`:"Não atribuída"}</b></div>}
+          {booking.accommodation?.sharedRoom&&<div className="adminStatusLine"><span>Leitos atribuídos</span><b>{booking.bedAssignments.length?booking.bedAssignments.length+" de "+booking.guests:booking.bedNumber?`${booking.bedNumber>Math.ceil((booking.accommodation?.bedCount||0)/3)?"Numeração antiga — cama":"Triliche"} ${booking.bedNumber} • ${booking.bedLevel==="BAIXA"?"Baixa":booking.bedLevel==="MEDIA"?"Média":booking.bedLevel==="ALTA"?"Alta":"—"}`:"Não atribuída"}</b></div>}
           <div className="adminStatusLine"><span>Tarifa</span><b>{booking.quotedRatePlan||"—"}</b></div>
           <div className="adminStatusLine"><span>Origem</span><b>{booking.source}</b></div>
 
@@ -143,7 +145,14 @@ export default async function BookingDetail({params}:{params:Promise<{id:string}
         <article className="adminSectionCard">
           <h2>Titular e observações</h2>
           <form action={updateBookingProfile} className="adminFormGrid" data-feedback-success="Reserva salva com sucesso.">
-            {isShared&&booking.accommodation&&<BookingBedPicker count={booking.accommodation.bedCount} roomName={booking.accommodation.name} initialNumber={booking.bedNumber} initialLevel={booking.bedLevel} pendingBookings={pendingBedBookings} pendingHolds={pendingBedHolds} occupants={bedOccupants.filter(item=>item.bedNumber!==null).map(item=>({id:item.id,number:item.bedNumber!,level:item.bedLevel,name:item.name,start:item.checkIn?.toISOString().slice(0,10)||"",end:item.checkOut?.toISOString().slice(0,10)||""}))}/>}
+            <input type="hidden" name="expectedBedNumber" value={booking.bedNumber??""}/><input type="hidden" name="expectedBedLevel" value={booking.bedLevel??""}/>
+            {isShared&&booking.bedAssignments.length>0&&<section className="span2 hostelQuickPicker"><h3>Leitos da reserva coletiva</h3><p>{booking.bedAssignments.length} de {booking.guests} hóspedes com leito atribuído.</p><div className="hostelQuickGrid">{booking.bedAssignments.map(b=><div className="adminPageNote" key={b.id}><strong>Triliche {String(b.bedNumber).padStart(2,"0")}</strong><p>{b.bedLevel==="BAIXA"?"Baixa":b.bedLevel==="MEDIA"?"Média":"Alta"}</p></div>)}</div><p>Para trocar os leitos do grupo, abra o calendário e selecione esta reserva. A quantidade de hóspedes permanece protegida.</p><Link href={"/admin/canais/calendario?view=15"+(booking.checkIn?"&date="+booking.checkIn.toISOString().slice(0,10):"")} className="adminSecondaryAction">Gerenciar leitos no calendário →</Link></section>}
+            {isShared&&booking.accommodation&&booking.guests===1&&!booking.bedAssignments.length&&<BookingBedPicker count={booking.accommodation.bedCount} roomName={booking.accommodation.name} initialNumber={booking.bedNumber} initialLevel={booking.bedLevel} pendingBookings={pendingBedBookings} pendingHolds={pendingBedHolds} occupants={bedOccupants.flatMap(item=>{
+              const physical=[...item.bedAssignments,...(item.bedNumber!==null?[{bedNumber:item.bedNumber,bedLevel:item.bedLevel}]:[])];
+              const unique=new Map(physical.map(b=>[b.bedNumber+":"+b.bedLevel,b]));
+              return [...unique.values()].map(b=>({id:item.id+":"+b.bedNumber+":"+b.bedLevel,number:b.bedNumber,level:b.bedLevel,name:item.name,start:item.checkIn?.toISOString().slice(0,10)||"",end:item.checkOut?.toISOString().slice(0,10)||""}));
+            })}/>}
+            {isShared&&booking.guests>1&&!booking.bedAssignments.length&&<p className="span2 adminPageNote">Reserva de grupo sem leitos coletivos definidos. <Link href={"/admin/canais/calendario?view=15"+(booking.checkIn?"&date="+booking.checkIn.toISOString().slice(0,10):"")}>Atribuir camas no calendário →</Link></p>}
             <input type="hidden" name="id" value={booking.id}/>
             <label className="span2">Nome
               <input name="name" required defaultValue={booking.name}/>
@@ -155,7 +164,7 @@ export default async function BookingDetail({params}:{params:Promise<{id:string}
               <input name="email" type="email" defaultValue={booking.email||""}/>
             </label>
             <label>Quantidade de hóspedes
-              <input name="guests" type="number" min="1" max="50" defaultValue={booking.guests}/>
+              <input name="guests" type="number" min="1" max="50" readOnly={booking.bedAssignments.length>0} defaultValue={booking.guests}/>
             </label>
             <label className="span2">Pedido / observação do hóspede
               <textarea name="message" rows={4} defaultValue={booking.message||""}/>

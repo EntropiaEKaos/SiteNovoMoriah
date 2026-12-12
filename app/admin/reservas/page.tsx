@@ -87,6 +87,7 @@ export default async function Page({
       </div>
       <div className="adminPageHeroActions">
         <Link className="adminSecondaryAction" href="/admin/canais/calendario">Mapa de Reservas →</Link>
+        <Link className="adminSecondaryAction" href="/admin/canais/booking-import">Importação Booking →</Link>
         <Link className="adminSecondaryAction" href="/admin/pms">Front Desk →</Link>
       </div>
     </section>

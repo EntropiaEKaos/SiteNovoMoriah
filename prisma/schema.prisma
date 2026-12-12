@@ -259,6 +259,7 @@ model BookingLead {
   internalNotes   String?
   bedNumber       Int?
   bedLevel        String?
+  bedAssignments  BookingBedAssignment[]
   createdAt       DateTime       @default(now())
 
   @@index([accommodationId])
@@ -1275,4 +1276,17 @@ model SmoobuDailyRateSnapshot {
   @@unique([smoobuApartmentId,date])
   @@index([accommodationId,date])
   @@index([reviewStatus,date])
+}
+
+// Physical assignments for group reservations; legacy single-bed fields remain readable.
+model BookingBedAssignment {
+  id String @id @default(cuid())
+  bookingId String
+  booking BookingLead @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  bedNumber Int
+  bedLevel String
+  createdAt DateTime @default(now())
+
+  @@unique([bookingId, bedNumber, bedLevel])
+  @@index([bedNumber, bedLevel])
 }

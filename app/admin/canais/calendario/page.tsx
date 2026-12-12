@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {prisma} from "../../../../lib/prisma";
 import {requireAdmin} from "../../../../lib/admin-auth";
 import AdminCalendar from "./admin-calendar";
@@ -11,53 +12,71 @@ import WidgetEmbedCode from "./widget-embed-code";
 
 export const dynamic="force-dynamic";
 
-export default async function Page({searchParams}:{searchParams:Promise<{focus?:string}>}){
+export default async function Page({searchParams}:{searchParams:Promise<{focus?:string;date?:string;view?:string}>}){
   await requireAdmin();
-  const focused=(await searchParams).focus==="1";
+  const params=await searchParams;
+  const focused=params.focus==="1";
 
   const now=new Date();
-  const from=new Date(now);
-  from.setUTCDate(from.getUTCDate()-60);
-  const to=new Date(now);
-  to.setUTCDate(to.getUTCDate()+180);
-
-  const [external,internal,holds,manual,rooms,widget,smoobuInbox]=await Promise.all([
+  const localDate=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(now);
+  const candidate=typeof params.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(params.date)?new Date(params.date+"T00:00:00Z"):null;
+  const cursor=candidate&&Number.isFinite(candidate.getTime())&&candidate.toISOString().slice(0,10)===params.date?candidate:new Date(localDate+"T00:00:00Z");
+  const view=params.view==="7"||params.view==="15"||params.view==="30"||params.view==="MONTH"?params.view:"30";
+  const from=view==="MONTH"?new Date(Date.UTC(cursor.getUTCFullYear(),cursor.getUTCMonth(),1)):cursor;
+  const to=view==="MONTH"?new Date(Date.UTC(from.getUTCFullYear(),from.getUTCMonth()+1,1)):new Date(from.getTime()+Number(view)*86400000);
+  const initialDate=from.toISOString().slice(0,10);
+  const endDate=to.toISOString().slice(0,10);
+  const calendarUrl=(focus:boolean)=>"/admin/canais/calendario?date="+initialDate+"&view="+view+(focus?"&focus=1":"");
+  const [external,internal,holds,manual,rooms,widget,smoobuInbox,housekeeping,overdue]=await Promise.all([
     prisma.channelBlock.findMany({
       where:{endsAt:{gt:from},startsAt:{lt:to}},
-      include:{integration:{include:{accommodation:true}}},
-      orderBy:{startsAt:"asc"},
-      take:600
+      select:{id:true,startsAt:true,endsAt:true,summary:true,integration:{select:{provider:true,accommodationId:true,accommodation:{select:{name:true}}}}},
+      orderBy:{startsAt:"asc"}
     }),
     prisma.bookingLead.findMany({
       where:{
-        status:{in:["CONFIRMED","CHECKED_IN"]},
+        status:{in:["NEW","CONTACTED","CONFIRMED","CHECKED_IN"]},
         checkIn:{not:null,lt:to},
-        checkOut:{not:null,gt:from}
+        checkOut:{not:null,gte:from}
       },
-      include:{accommodation:true,guest:true},
-      orderBy:{checkIn:"asc"},
-      take:600
+      select:{id:true,checkIn:true,checkOut:true,name:true,status:true,accommodationId:true,accommodation:{select:{name:true}},guest:{select:{name:true}},guests:true,quotedTotalCents:true,quotedCurrency:true,source:true,message:true,bedNumber:true,bedLevel:true,bedAssignments:{select:{bedNumber:true,bedLevel:true}},payments:{where:{status:"PAID",OR:[{reference:null},{reference:{not:"RESTAURANT_FOLIO"}}]},select:{amountCents:true,currency:true}},charges:{select:{amountCents:true}}},
+      orderBy:{checkIn:"asc"}
     }),
     prisma.inventoryHold.findMany({
       where:{expiresAt:{gt:now},checkIn:{lt:to},checkOut:{gt:from}},
-      include:{accommodation:true},
-      orderBy:{checkIn:"asc"},
-      take:300
+      select:{id:true,checkIn:true,checkOut:true,expiresAt:true,accommodationId:true,accommodation:{select:{name:true}}},
+      orderBy:{checkIn:"asc"}
     }),
     prisma.manualInventoryBlock.findMany({
       where:{startsAt:{lt:to},endsAt:{gt:from}},
-      include:{accommodation:true},
-      orderBy:{startsAt:"asc"},
-      take:300
+      select:{id:true,startsAt:true,endsAt:true,reason:true,notes:true,accommodationId:true,accommodation:{select:{name:true}}},
+      orderBy:{startsAt:"asc"}
     }),
     prisma.accommodation.findMany({
       where:{active:true},
+      select:{id:true,name:true,roomNumber:true,capacity:true,sharedRoom:true,bedCount:true,priceCents:true},
       orderBy:[{roomNumber:"asc"},{name:"asc"}]
     }),
-    prisma.calendarWidgetSettings.findUnique({where:{id:"main"}}),
-    prisma.smoobuReservationInbox.findMany({orderBy:{lastSeenAt:"desc"},take:100})
+    focused?Promise.resolve(null):prisma.calendarWidgetSettings.findUnique({where:{id:"main"}}),
+    focused?Promise.resolve([]):prisma.smoobuReservationInbox.findMany({orderBy:{lastSeenAt:"desc"},take:100,select:{id:true,externalId:true,accommodationId:true,arrival:true,departure:true,reviewStatus:true,validationIssues:true}}),
+    prisma.housekeepingTask.findMany({where:{accommodation:{active:true},OR:[{scheduledFor:{gte:from,lt:to}},{status:{in:["PENDING","IN_PROGRESS"]},scheduledFor:{lt:from}}]},select:{id:true,accommodationId:true,bookingId:true,type:true,status:true,scheduledFor:true,notes:true},orderBy:{scheduledFor:"asc"}}),
+    prisma.bookingLead.findMany({where:{status:"CHECKED_IN",checkOut:{lt:new Date(localDate+"T00:00:00Z")}},select:{id:true,name:true,accommodationId:true,accommodation:{select:{name:true}},checkOut:true},orderBy:{checkOut:"asc"}})
   ]);
 
+  const [ratePlans,rateRules]=await Promise.all([
+    prisma.ratePlan.findMany({where:{active:true,accommodationId:{in:rooms.map(r=>r.id)}},orderBy:{createdAt:"asc"},include:{overrides:{where:{startsAt:{lt:to},endsAt:{gt:from}},orderBy:{startsAt:"asc"}}}}),
+    prisma.rateRule.findMany({where:{active:true,adjustmentType:"FIXED_PRICE",accommodationId:{in:rooms.map(r=>r.id)},minOccupancyPct:null,maxOccupancyPct:null,daysBeforeMin:null,daysBeforeMax:null,AND:[{OR:[{startsAt:null},{startsAt:{lt:to}}]},{OR:[{endsAt:null},{endsAt:{gte:from}}]}]},orderBy:[{priority:"asc"},{createdAt:"asc"}]})
+  ]);
+  const calendarRates=rooms.flatMap(room=>{
+    const plan=ratePlans.find(p=>p.accommodationId===room.id);
+    return Array.from({length:Math.round((to.getTime()-from.getTime())/86400000)},(_,i)=>{
+      const day=new Date(from.getTime()+i*86400000+43200000),date=day.toISOString().slice(0,10);
+      const fixed=rateRules.find(r=>r.accommodationId===room.id&&(!r.startsAt||r.startsAt<=day)&&(!r.endsAt||r.endsAt>=day)&&(r.weekdaysMask==null||(r.weekdaysMask&(1<<day.getUTCDay()))!==0));
+      const override=plan?.overrides.find(r=>r.startsAt<=day&&r.endsAt>day);
+      const cents=fixed?.adjustmentValue??override?.priceCents??plan?.basePriceCents??room.priceCents;
+      return cents==null?[]:[{date,roomId:room.id,cents,manual:Boolean(fixed?.id.startsWith("calendar-night-"))}];
+    }).flat();
+  });
   const events=[
     ...external.map(x=>({
       id:"channel:"+x.id,
@@ -93,7 +112,9 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       source:x.source,
       notes:x.message,
       bedNumber:x.bedNumber,
-      bedLevel:x.bedLevel
+      bedLevel:x.bedLevel,
+      bedAssignments:x.bedAssignments,
+      finance:{extrasCents:x.charges.reduce((sum,c)=>sum+c.amountCents,0),paidCents:x.payments.filter(p=>p.currency===(x.quotedCurrency||"BRL")).reduce((sum,p)=>sum+p.amountCents,0),mixedCurrency:x.payments.some(p=>p.currency!==(x.quotedCurrency||"BRL"))}
     })),
     ...holds.map(x=>({
       id:"hold:"+x.id,
@@ -140,6 +161,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       </div>
       <div className="adminPageHeroActions">
         <a className="adminSecondaryAction" href="/admin/reservas">Reservas →</a>
+        <a className="adminSecondaryAction" href="/admin/canais/booking-import">Booking · Importadas e sem vínculo →</a>
         <a className="adminSecondaryAction" href="/admin/pms">PMS →</a>
       </div>
     </section>}
@@ -147,7 +169,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
     <div className="calendarFocusToolbar">
       <div><small>MORIAH • CENTRAL DE RESERVAS</small><h2>{focused?"Calendário em tela cheia":"Calendário de ocupação"}</h2></div>
       <div className="adminInlineActions">
-        <a className="adminSecondaryAction" href={focused?"/admin/canais/calendario":"/admin/canais/calendario?focus=1"}>{focused?"← Voltar ao painel":"⛶ Abrir somente calendário"}</a>
+        <a className="adminSecondaryAction" href={calendarUrl(!focused)}>{focused?"← Voltar ao painel":"⛶ Abrir somente calendário"}</a>
         {!focused&&<a className="adminSecondaryAction" href="#calendar-widget-settings">Personalizar widget ↓</a>}
       </div>
     </div>
@@ -201,17 +223,23 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       </details>}
     </section>}
 
-    <SharedBedMap rooms={rooms.map(r=>({id:r.id,name:r.name,roomNumber:r.roomNumber,bedCount:r.bedCount,sharedRoom:r.sharedRoom}))} events={events}/>
     <AdminCalendar
-      events={events}
+      initialDate={initialDate} initialView={view} focused={focused}
+      events={events.filter(e=>e.status!=="NEW"&&e.status!=="CONTACTED")}
+      pendingEvents={events.filter(e=>e.kind==="BOOKING"&&(e.status==="NEW"||e.status==="CONTACTED"))}
+      rates={calendarRates}
+      overdue={overdue.map(b=>({id:b.id,name:b.name,roomId:b.accommodationId||"",room:b.accommodation?.name||"Sem hospedagem",date:b.checkOut!.toISOString().slice(0,10)}))}
+      housekeeping={housekeeping.map(t=>({...t,scheduledFor:t.scheduledFor.toISOString(),date:new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(t.scheduledFor)}))}
       rooms={rooms.map(r=>({
         id:r.id,
         name:r.name,
         roomNumber:r.roomNumber,
         capacity:r.capacity,
         sharedRoom:r.sharedRoom,
-        bedCount:r.bedCount
+        bedCount:r.bedCount,
+        priceCents:r.priceCents
       }))}
     />
+    <SharedBedMap rooms={rooms.map(r=>({id:r.id,name:r.name,roomNumber:r.roomNumber,bedCount:r.bedCount,sharedRoom:r.sharedRoom}))} events={events.filter(e=>e.status!=="NEW"&&e.status!=="CONTACTED")} from={initialDate} to={endDate}/>
   </main>;
 }

@@ -1,6 +1,7 @@
 import "./admin-revamp.css";
 import type {Metadata,Viewport} from "next";
 import Link from "next/link";
+import {Suspense} from "react";
 import {getAdminSession} from "../../lib/admin-auth";
 import {prisma} from "../../lib/prisma";
 import AdminNavigation from "./components/admin-navigation";
@@ -20,48 +21,34 @@ export const metadata:Metadata={
 };
 export const viewport:Viewport={themeColor:"#0b2631"};
 
+async function Presence({userId}:{userId:string}){
+  try{
+    const user=await prisma.adminUser.findUnique({where:{id:userId},select:{onDuty:true,onDutySince:true}});
+    return <AdminPresenceControl initialOnDuty={Boolean(user?.onDuty)} initialOnDutySince={user?.onDutySince?.toISOString()||null} schemaReady={true}/>;
+  }catch(error){
+    console.error("ADMIN_PRESENCE_SCHEMA_PENDING",error);
+    return <AdminPresenceControl initialOnDuty={false} initialOnDutySince={null} schemaReady={false}/>;
+  }
+}
+async function Notifications({userId}:{userId:string}){
+  try{
+    const rows=await prisma.notificationMessage.findMany({where:{channel:"IN_APP",status:{not:"CANCELLED"}},orderBy:{createdAt:"desc"},take:18,select:{id:true,title:true,body:true,actionUrl:true,createdAt:true}});
+    const reads=rows.length?await prisma.adminNotificationRead.findMany({where:{adminUserId:userId,notificationId:{in:rows.map(r=>r.id)}},select:{notificationId:true}}):[];
+    const readIds=new Set(reads.map(r=>r.notificationId));
+    const items=rows.map(r=>({...r,read:readIds.has(r.id)}));
+    return <AdminNotificationCenter items={items} unread={items.filter(r=>!r.read).length}/>;
+  }catch(error){console.error("ADMIN_NOTIFICATION_LOAD",error);return <Link href="/admin/notificacoes">Notificações indisponíveis</Link>;}
+}
+
 export default async function AdminLayout({children}:{children:React.ReactNode}){
   const session=await getAdminSession();
   if(!session)return <div>{children}</div>;
-
-  let user:{onDuty:boolean;onDutySince:Date|null}|null=null;
-  let presenceSchemaReady=true;
-
-  try{
-    user=await prisma.adminUser.findUnique({
-      where:{id:session.userId},
-      select:{onDuty:true,onDutySince:true}
-    });
-  }catch(error){
-    presenceSchemaReady=false;
-    console.error("ADMIN_PRESENCE_SCHEMA_PENDING",error);
-  }
-
-  const onDuty=Boolean(user?.onDuty);
-
-  const [notificationRows,notificationReadRows]=await Promise.all([
-    prisma.notificationMessage.findMany({
-      where:{channel:"IN_APP",status:{not:"CANCELLED"}},
-      orderBy:{createdAt:"desc"},
-      take:18,
-      select:{id:true,title:true,body:true,actionUrl:true,createdAt:true}
-    }),
-    prisma.adminNotificationRead.findMany({
-      where:{adminUserId:session.userId},
-      select:{notificationId:true},
-      orderBy:{readAt:"desc"},
-      take:250
-    })
-  ]);
-  const readIds=new Set(notificationReadRows.map(row=>row.notificationId));
-  const notificationItems=notificationRows.map(row=>({...row,read:readIds.has(row.id)}));
-  const unread=notificationItems.filter(row=>!row.read).length;
 
   return <AdminMobileShell sidebar={<>
     <aside className="adminSidebar">
       <div className="adminBrand">
         <span className="adminBrandMark">M</span>
-        <div><b>MORIAH</b><small>COMMAND CENTER</small></div>
+        <div><b>MORIAH</b><small>FRONT DESK</small></div>
       </div>
 
       <AdminNavigation superAdmin={session.role==="SUPERADMIN"}/>
@@ -82,14 +69,10 @@ export default async function AdminLayout({children}:{children:React.ReactNode})
       <header className="adminTopbar">
         <div className="adminTopbarStatus"><span className="adminLiveDot"/> Operação Moriah</div>
         <div className="adminTopbarTools">
-          <AdminNotificationCenter items={notificationItems} unread={unread}/>
-          <AdminPresenceControl
-            initialOnDuty={onDuty}
-            initialOnDutySince={user?.onDutySince?.toISOString()||null}
-            schemaReady={presenceSchemaReady}
-          />
+          <Suspense fallback={<span className="adminToolPlaceholder" aria-label="Carregando notificações"/>}><Notifications userId={session.userId}/></Suspense>
+          <Suspense fallback={<span className="adminToolPlaceholder" aria-label="Carregando turno"/>}><Presence userId={session.userId}/></Suspense>
         </div>
-        <div className="adminTopbarMeta"><span>PRODUÇÃO</span><small>CMS • PMS • CHANNEL • FOOD</small></div>
+        <div className="adminTopbarMeta"><Link href="/admin/canais/calendario">Calendário</Link><Link href="/admin/canais/booking-import">Booking · Reservas</Link><small>PMS • FOOD • CANAIS</small></div>
       </header>
       {children}
     </div>

@@ -188,3 +188,774 @@
 .calendarPremiumV7 .reservationMapEvent{min-width:0;max-width:100%;overflow:hidden}
 .calendarPremiumV7 .reservationMapEvent b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:760px){.calendarPremiumV7 .reservationMapScroll{max-width:calc(100% - 16px)}}
+
+/* Front Desk 2.1 — compact operational workspace */
+.adminRevamp .adminNavSectionToggle{display:flex;align-items:center;justify-content:space-between;width:100%;border:0;background:none;text-align:left;cursor:pointer;padding:6px 8px;color:#b3c1cd}.adminRevamp .adminNavItems[hidden]{display:none!important}.adminToolPlaceholder{display:inline-block;width:42px;height:34px;background:#e5eaf0;border-radius:6px}.adminRevamp .frontDeskHome{max-width:1440px;margin:0 auto;padding-top:24px}.frontDeskHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 18px}.frontDeskHeading h1{font-size:32px;line-height:1.15;margin:5px 0;color:#183849}.frontDeskHeading p,.frontDeskHeading small{color:#637785;margin:0}.frontDeskHeading small{font-size:10px;font-weight:800;letter-spacing:.08em}.frontDeskShortcuts{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid #dce4ea;margin-bottom:18px}.frontDeskShortcuts a{display:flex;align-items:center;gap:7px;white-space:nowrap;padding:12px;color:#24536b;font-weight:650;border-bottom:2px solid transparent}.frontDeskShortcuts a:hover{border-color:#138578}.adminRevamp .frontDeskStats .adminTodayCard{min-height:112px;border-radius:8px;padding:15px;box-shadow:none}.frontDeskStats .adminTodayCard span{display:flex;align-items:center;gap:5px}.frontDeskLists{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}.adminRevamp .frontDeskList,.adminRevamp .frontDeskFooter{border-radius:8px;box-shadow:none}.frontDeskList h2,.frontDeskFooter h2{font-size:18px;margin-top:0}.frontDeskReservation{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #e4e9ee}.frontDeskReservation span{display:grid;gap:4px;min-width:0}.frontDeskReservation small{color:#637785}.frontDeskSkeleton{min-height:140px;padding:24px;border:1px solid #e1e7ee;border-radius:8px;background:#fff;color:#637785}.frontDeskFooter a{color:#12677c;font-weight:700}@media(max-width:650px){.frontDeskLists{grid-template-columns:1fr}.frontDeskHeading{align-items:flex-start}.frontDeskHeading h1{font-size:26px}.frontDeskShortcuts a{min-height:44px}.adminRevamp .frontDeskStats .adminTodayCard{min-height:105px;padding:12px}.adminRevamp .frontDeskHome{padding:16px 12px}.frontDeskHeading .adminPrimaryAction{font-size:12px;min-height:44px}}
+
+/* Front Desk 2.3 — nonmodal side panel, calendar remains available. */
+.adminRevamp .reservationMap .frontDeskDrawer{position:fixed;inset:0 0 0 auto;width:min(470px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;overflow:auto;overscroll-behavior:contain;z-index:180;margin:0;padding:20px 22px max(24px,env(safe-area-inset-bottom));border:0;border-left:1px solid #dbe4ea;border-radius:0;background:#fff;color:#172b3a;box-shadow:-12px 0 36px #182e4526;box-sizing:border-box;scrollbar-gutter:stable}.adminRevamp .frontDeskDrawer .reservationDetailHead{position:sticky;top:-20px;z-index:2;background:#fff;padding:16px 0 12px;border-bottom:1px solid #e2e8ed;margin-bottom:16px;gap:12px;align-items:flex-start}.adminRevamp .frontDeskDrawer .reservationDetailHead h2{font-size:23px;line-height:1.2;margin:6px 0;overflow-wrap:anywhere}.adminRevamp .frontDeskDrawer .reservationDetailHead button{flex-shrink:0;min-height:40px}.adminRevamp .frontDeskDrawer .reservationDetailGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adminRevamp .frontDeskDrawer .reservationDetailGrid>div{min-width:0;background:#f5f7fa;border:1px solid #e1e7ee;padding:12px;border-radius:7px}.adminRevamp .frontDeskDrawer .adminFormGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.adminRevamp .frontDeskDrawer .adminFormGrid>*{min-width:0}.adminRevamp .frontDeskDrawer .adminFormGrid .span2{grid-column:1/-1}.adminRevamp .frontDeskDrawer .calendarQuickCommands{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0}.adminRevamp .frontDeskDrawer .calendarQuickCommands :is(a,button){min-height:42px}.adminRevamp .frontDeskDrawer:focus-visible{outline:2px solid #168778;outline-offset:-3px}.adminRevamp .reservationMapEvent[aria-expanded="true"]{outline:2px solid #153d50;outline-offset:2px}.adminRevamp .frontDeskDrawer :is(input,select,textarea){max-width:100%;min-height:42px}.adminRevamp .frontDeskDrawer .adminPageNote{overflow-wrap:anywhere}@media(max-width:760px){.adminRevamp .reservationMap .frontDeskDrawer{inset:auto 0 0;width:100%;height:auto;max-height:calc(100dvh - 66px);border-left:0;border-top:1px solid #dbe4ea;border-radius:16px 16px 0 0;padding:16px 14px max(20px,env(safe-area-inset-bottom));z-index:210}.adminRevamp .frontDeskDrawer .reservationDetailHead{top:-16px}.adminRevamp .frontDeskDrawer .reservationDetailHead h2{font-size:20px}.adminRevamp .frontDeskDrawer .adminFormGrid{grid-template-columns:1fr}.adminRevamp .frontDeskDrawer .adminFormGrid .span2{grid-column:1}}
+
+/* Hostel timeline — actual physical beds, independent from reservation stacking */
+.adminRevamp .frontDeskRoomGroup{min-width:100%;width:max-content}.adminRevamp .hostelTimeline{background:#f8fafc;padding:8px 0 12px;border-bottom:1px solid #dbe4ea}.adminRevamp .hostelTimeline>p{position:sticky;left:0;max-width: min(80vw,720px);font-size:12px;color:#536778;padding:8px 12px;margin:0}.adminRevamp .hostelTimelineRow{display:grid;min-height:34px;align-items:stretch;min-width:100%;width:max-content}.adminRevamp .hostelTimelineRow>strong{position:sticky;left:0;z-index:4;background:#f1f5f9;border-bottom:1px solid #dce5eb;padding:8px 12px;font-size:12px;color:#31495b}.adminRevamp .hostelTimelineRow .hostelTimelineCell{font-size:10px;min-height:34px;min-width:0;padding:3px 2px;border:1px solid #fff;border-radius:3px;overflow:hidden;white-space:nowrap;color:#23483b}.adminRevamp .hostelTimelineRow .hostelOpen{background:#e6f4eb;color:#19633f}.adminRevamp .hostelTimelineRow .hostelTaken{background:#dcebf8;color:#174c7d}.adminRevamp .hostelTimelineRow .hostelReview{background:#fff0c7;color:#78520d}.adminRevamp .hostelQuickPicker{padding:12px;border:1px solid #dce5eb;border-radius:8px;background:#f7fafc}.adminRevamp .hostelQuickGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.adminRevamp .hostelQuickGrid>button{display:grid;gap:4px;background:#e6f4eb;color:#17573b;border:1px solid #b6d8c6;border-radius:6px;padding:8px 3px;font-size:12px}.adminRevamp .hostelQuickGrid>button small{font-size:10px}.adminRevamp .hostelQuickGrid>button[aria-pressed="true"]{background:#dbeafe;color:#174a83;border:2px solid #3578bd}.adminRevamp .hostelQuickGrid>button:disabled{background:#f4e2e2;color:#923838;opacity:1;cursor:not-allowed}
+
+/* Mobile Experience 4.0 — primary operations remain accessible with one tap. */
+.adminMobileDock{display:none}
+@media(max-width:760px){
+ .adminRevamp .adminMobileMenuButton{display:none}
+ .adminRevamp .adminMobileDock{position:fixed;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));inset:auto 0 0;z-index:205;padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid #dbe4ea;box-shadow:0 -4px 18px #142b3910;color:#536674;box-sizing:border-box}
+ .adminRevamp .adminMobileDock :is(a,button){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;min-width:0;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:10px;font-weight:650;text-decoration:none;padding:4px 0;cursor:pointer}
+ .adminRevamp .adminMobileDock :is(a[aria-current="page"],button[aria-expanded="true"]){color:#12695d;background:#e5f3ed}
+ .adminRevamp .adminMobileDock :is(a,button):focus-visible{outline:2px solid #147d73;outline-offset:-2px}
+ .adminRevamp .adminWorkspace{min-width:0;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+ .adminRevamp .adminRevampSidebarSlot{bottom:calc(64px + env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain}
+ .adminRevamp .adminTopbar{padding-left:12px;gap:8px;flex-wrap:wrap}
+ .adminRevamp .adminTopbarTools{min-width:0;flex-wrap:wrap;gap:6px}
+ .adminRevamp .frontDeskDrawer{max-height:calc(100dvh - 16px);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+ .adminRevamp .hostelQuickGrid>button{min-height:48px}
+ .adminRevamp .hostelTimelineRow .hostelTimelineCell{min-height:44px}
+ .adminRevamp .frontDeskReservation{min-height:48px}
+ .adminRevamp .frontDeskDrawer :is(input,select,textarea){font-size:16px;min-height:44px}
+ .adminRevamp .adminMobileBackdrop{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+}
+@media(max-width:760px) and (prefers-color-scheme:dark){
+ .adminRevamp .adminMobileDock{background:#142a35;color:#b9c9d3;border-color:#344b57}
+ .adminRevamp .adminMobileDock :is(a[aria-current="page"],button[aria-expanded="true"]){background:#234d48;color:#a6e6d4}
+}
+
+/* Compact mobile calendar presentation */
+.mobileCalendarQuickActions{display:none}
+@media(max-width:760px){
+ .adminRevamp .mobileCalendarQuickActions{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px}
+ .adminRevamp .mobileCalendarQuickActions :is(button,a){flex:1 1 90px;display:flex;align-items:center;justify-content:center;min-height:44px;padding:8px;border:1px solid #c8dcd5;border-radius:8px;background:#edf7f2;color:#146253;font-weight:700;font-size:12px;text-decoration:none;text-align:center}
+ .adminRevamp .calendarPremiumV7 .calendarPremiumHero{padding:16px;gap:8px}
+ .adminRevamp .calendarPremiumV7 .calendarPremiumHero h1{font-size:24px;line-height:1.18}
+ .adminRevamp .calendarPremiumV7 .reservationMapToolbar{display:flex;flex-wrap:wrap;gap:8px;padding:12px}
+ .adminRevamp .calendarPremiumV7 .reservationMapToolbar :is(input,select){min-width:0;max-width:100%;font-size:16px;min-height:44px}
+ .adminRevamp .calendarPremiumV7 .reservationMapSearch{flex:1 1 100%}
+ .adminRevamp .calendarPremiumV7 .reservationMapNav,.adminRevamp .calendarPremiumV7 .reservationMapViews{flex:1 1 auto}
+ .adminRevamp .calendarPremiumV7 .reservationMapToolbar button{min-height:44px}
+ .adminRevamp .calendarPremiumV7 .reservationMapMetrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .adminRevamp .calendarPremiumV7 .reservationMapScroll{overflow:auto;max-width:calc(100% - 16px);overscroll-behavior-inline:contain}
+ .adminRevamp .calendarPremiumV7 .reservationMapRoom,.adminRevamp .calendarPremiumV7 .reservationMapRoomHeader{position:sticky;left:0;z-index:5;background:#f5f8fa;color:#223b49;box-shadow:2px 0 5px #1f394215}
+ .adminRevamp .calendarPremiumV7 .reservationMapRoom button{min-height:44px}
+ .adminRevamp .calendarPremiumV7 .calendarEnhancedToolbar{padding:12px;gap:8px}
+ .adminRevamp .calendarPremiumV7 .calendarDirectCommandBar p,.adminRevamp .calendarPremiumV7 .reservationMapHint{display:none}
+ .adminRevamp .calendarPremiumV7 .frontDeskDrawer{z-index:220}
+}
+
+/* MORIAH PREMIUM 5.0 — shared visual language; scoped to the authenticated admin. */
+.adminRevamp{--moriah-ink:#17323e;--moriah-muted:#637784;--moriah-teal:#147d73;--moriah-gold:#f4cb58;--moriah-bg:#f4f7f9;--moriah-line:#dce6ea;--moriah-card:#fff;--moriah-shadow:0 4px 16px #1b3f4d08;background:var(--moriah-bg);color:var(--moriah-ink)}
+.adminRevamp .adminSidebar{background:#102c36;border-right-color:#23434c;box-shadow:none}
+.adminRevamp .adminBrandMark{background:var(--moriah-gold);color:#102c36;border-radius:11px;box-shadow:none}
+.adminRevamp .adminNavLabel{color:#a9bbc5;letter-spacing:.1em}
+.adminRevamp .adminNavLink{border-radius:8px;min-height:40px}
+.adminRevamp .adminNavLink:hover{background:#214650}
+.adminRevamp .adminNavLink.isActive{background:#23534f;border-left-color:#f4cb58}
+.adminRevamp .adminTopbar{background:var(--moriah-card);border-color:var(--moriah-line);box-shadow:none}
+.adminRevamp .adminTopbarStatus{font-size:12px;font-weight:700;color:var(--moriah-muted)}
+.adminRevamp .adminWorkspace{min-width:0}
+.adminRevamp .frontDeskHome{padding-top:24px}
+.adminRevamp .frontDeskHeading{position:relative;overflow:hidden;padding:28px 30px;border-radius:16px;background:#123844;color:#fff;min-height:136px;box-sizing:border-box;isolation:isolate}
+.adminRevamp .frontDeskHeading:after{content:"";position:absolute;right:-52px;top:-92px;width:260px;height:260px;border:1px solid #ffffff19;border-radius:50%;box-shadow:0 0 0 32px #ffffff08,0 0 0 64px #ffffff06;z-index:-1;pointer-events:none}
+.adminRevamp .frontDeskHeading h1{color:#fff;letter-spacing:-.045em;font-size:clamp(26px,3vw,38px);font-weight:780}
+.adminRevamp .frontDeskHeading p{color:#d0e1e7;font-size:14px;text-transform:capitalize}
+.adminRevamp .frontDeskHeading small{color:#f4cb58;font-size:10px;letter-spacing:.13em}
+.adminRevamp .frontDeskHeading .premiumHeroAction{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;background:#f4cb58;color:#17323e;border:1px solid #f4cb58;border-radius:9px;min-height:45px;padding:10px 16px;font-weight:800;text-decoration:none}
+.adminRevamp .frontDeskHeading .premiumHeroAction:hover{background:#ffdc80}
+.adminRevamp .frontDeskShortcuts{gap:8px;border:0;margin:0 0 20px;padding:2px 0 4px;overscroll-behavior-inline:contain}
+.adminRevamp .frontDeskShortcuts a{border:1px solid var(--moriah-line);background:var(--moriah-card);border-radius:9px;min-height:42px;padding:8px 13px;font-size:12px;color:var(--moriah-ink);box-sizing:border-box;flex-shrink:0}
+.adminRevamp .frontDeskShortcuts a:hover{border-color:var(--moriah-teal);color:var(--moriah-teal)}
+.adminRevamp .frontDeskStats .premiumMetric{display:grid;gap:9px;align-content:start;padding:19px;border:1px solid var(--moriah-line);border-radius:13px;background:var(--moriah-card);box-shadow:var(--moriah-shadow);min-height:174px;box-sizing:border-box;transition:border-color .15s,box-shadow .15s;min-width:0}
+.adminRevamp .frontDeskStats .premiumMetric:hover{border-color:#75b5ac;box-shadow:0 8px 20px #143f4d12}
+.adminRevamp .premiumMetricHead{display:flex;align-items:center;justify-content:space-between;color:var(--moriah-muted)}
+.adminRevamp .premiumMetric .premiumMetricIcon{width:39px;height:39px;border-radius:10px;display:grid;place-items:center;background:#e5f3ef;color:#147d73}
+.adminRevamp .premiumMetric.departure .premiumMetricIcon{background:#e8effb;color:#315e9c}
+.adminRevamp .premiumMetric.stay .premiumMetricIcon{background:#e9f1f5;color:#37667a}
+.adminRevamp .premiumMetric.cleaning .premiumMetricIcon{background:#fff3d8;color:#946617}
+.adminRevamp .premiumMetric small{color:var(--moriah-muted);font-size:12px;font-weight:720}
+.adminRevamp .premiumMetric strong{font-size:clamp(28px,3vw,39px);color:var(--moriah-ink);letter-spacing:-.045em;line-height:1.05}
+.adminRevamp .premiumMetric>span:last-child{font-size:11px;color:var(--moriah-muted);line-height:1.4}
+.adminRevamp .frontDeskLists{gap:16px;margin:20px 0}
+.adminRevamp .frontDeskList,.adminRevamp .frontDeskFooter{padding:20px;border-radius:13px;background:var(--moriah-card);border:1px solid var(--moriah-line);box-shadow:var(--moriah-shadow);min-width:0}
+.adminRevamp .premiumListHeading{display:flex;align-items:center;gap:9px;color:var(--moriah-teal);padding-bottom:14px;border-bottom:1px solid var(--moriah-line)}
+.adminRevamp .premiumListHeading h2{margin:0;flex:1;min-width:0;font-size:16px;color:var(--moriah-ink)}
+.adminRevamp .premiumListHeading>span{background:#e8f3ef;color:#14645a;border-radius:20px;font-size:12px;font-weight:800;min-width:24px;padding:3px 7px;text-align:center}
+.adminRevamp .frontDeskReservation{gap:10px;padding:13px 0;border-color:var(--moriah-line);text-decoration:none}
+.adminRevamp .frontDeskReservation:hover .premiumGuestName strong{color:var(--moriah-teal)}
+.adminRevamp .frontDeskReservation .premiumGuestAvatar{display:grid;place-items:center;flex:0 0 35px;height:35px;border-radius:9px;background:#e8eff2;color:#386271;font-size:14px;font-weight:800}
+.adminRevamp .premiumGuestName{flex:1;min-width:0;color:var(--moriah-ink);overflow-wrap:anywhere}
+.adminRevamp .frontDeskReservation>svg{flex-shrink:0;color:var(--moriah-muted)}
+.adminRevamp .frontDeskReservation small{font-size:11px;color:var(--moriah-muted)}
+.adminRevamp .frontDeskFooter>p{color:var(--moriah-muted);font-size:13px}
+.adminRevamp .premiumManagementLinks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px}
+.adminRevamp .premiumManagementLinks>a{display:flex;gap:10px;align-items:center;padding:14px 12px;border:1px solid var(--moriah-line);border-radius:10px;color:var(--moriah-teal);text-decoration:none;min-width:0}
+.adminRevamp .premiumManagementLinks>a:hover{background:#f2f9f6}
+.adminRevamp .premiumManagementLinks>a>svg{flex-shrink:0}
+.adminRevamp .premiumManagementLinks>a>span{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.adminRevamp .premiumManagementLinks b{font-size:13px;color:var(--moriah-ink)}
+.adminRevamp .premiumManagementLinks small{font-size:11px;color:var(--moriah-muted);font-weight:500}
+.adminRevamp .adminPremiumPage .adminPageHero{border:1px solid var(--moriah-line);box-shadow:var(--moriah-shadow);border-radius:15px}
+.adminRevamp .adminPremiumPage .adminMetricStrip>div,.adminRevamp .adminPremiumPage .adminSectionCard:not(.isDark),.adminRevamp .adminPremiumPage .adminListCard{background:var(--moriah-card);border-color:var(--moriah-line);box-shadow:var(--moriah-shadow);border-radius:13px}
+.adminRevamp .adminPremiumPage .adminMetricStrip>div:hover{transform:none}
+.adminRevamp .adminPremiumPage .adminMetricStrip strong{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.adminRevamp .adminPremiumPage .adminMetricStrip small{font-size:12px}
+.adminRevamp .adminPremiumPage .adminListCard h3{font-size:19px}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero{background:#123844;color:#fff;border-radius:13px 13px 0 0;box-shadow:none}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero h1{color:#fff;letter-spacing:-.035em}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero p{color:#d4e3e8}
+.adminRevamp .calendarPremiumV7 .calendarPremiumEyebrow{color:#f4cb58}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHeroAside{color:#d4e3e8}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHeroAside strong{color:#fff}
+.adminRevamp .calendarPremiumV7 .reservationMapToolbar{border-color:var(--moriah-line);box-shadow:none}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent{border-radius:6px}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent:focus-visible{outline:3px solid #147d73;outline-offset:-2px}
+.adminRevamp .frontDeskDrawer .hostelQuickGrid>button[aria-pressed="true"]{background:#d9eee7;border-color:#147d73;color:#135b4e}
+.adminRevamp .frontDeskDrawer .hostelQuickGrid>button[aria-pressed="true"]:disabled{border-color:#bb5f5f;background:#f6e1e1;color:#813232}
+.adminRevamp .frontDeskDrawer .hostelQuickPicker h3{font-size:17px}
+@media(max-width:900px){.adminRevamp .premiumManagementLinks{grid-template-columns:1fr}.adminRevamp .premiumManagementLinks>a{min-height:48px}.adminRevamp .frontDeskHeading{padding:22px}}
+@media(max-width:650px){.adminRevamp .frontDeskHeading{padding:19px;flex-direction:column;align-items:stretch;gap:17px;min-height:0}.adminRevamp .frontDeskHeading .premiumHeroAction{width:100%;box-sizing:border-box}.adminRevamp .frontDeskHeading h1{font-size:27px}.adminRevamp .frontDeskStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adminRevamp .frontDeskStats .premiumMetric{min-height:151px;padding:12px;gap:7px}.adminRevamp .premiumMetric .premiumMetricIcon{height:34px;width:34px}.adminRevamp .frontDeskList,.adminRevamp .frontDeskFooter{padding:15px}.adminRevamp .frontDeskLists{gap:10px}.adminRevamp .frontDeskShortcuts a{min-height:44px}.adminRevamp .premiumManagementLinks{gap:8px}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .premiumMetric,.adminRevamp .adminNavLink,.adminRevamp .frontDeskReservation{transition:none}}
+/* Dashboard theme follows device preference; maintain explicit contrast in core surfaces. */
+@media(prefers-color-scheme:dark){
+ .adminRevamp .frontDeskHome{--moriah-card:#172e39;--moriah-ink:#e6eff3;--moriah-muted:#adbec7;--moriah-line:#34505d;--moriah-teal:#91d6c3;--moriah-shadow:none}
+ .adminRevamp .frontDeskHome{background:#112832;color:var(--moriah-ink)}
+ .adminRevamp .frontDeskHome h2,.adminRevamp .frontDeskHome h3{color:var(--moriah-ink)}
+ .adminRevamp .frontDeskHome .frontDeskSkeleton{background:var(--moriah-card);border-color:var(--moriah-line);color:var(--moriah-muted)}
+ .adminRevamp .frontDeskHome .premiumManagementLinks>a:hover{background:#21443f}
+ .adminRevamp .frontDeskHome .frontDeskList .adminPageNote{color:var(--moriah-muted);background:#203b45;border-color:var(--moriah-line)}
+}
+
+/* Premium 5.3 — executive inventory cards and reception icon system. */
+.adminRevamp .premiumInventoryComparison{gap:14px;align-items:stretch}
+.adminRevamp .premiumInventoryCard{padding:20px;min-width:0;display:flex;flex-direction:column;gap:12px}
+.adminRevamp .premiumInventoryCard>small{display:flex;align-items:center;gap:8px;color:var(--moriah-teal);font-weight:750;font-size:12px;letter-spacing:.015em}
+.adminRevamp .premiumInventoryCard h2{font-size:clamp(27px,3.5vw,40px);line-height:1.1;letter-spacing:-.04em;margin:0;color:var(--moriah-ink);font-variant-numeric:tabular-nums}
+.adminRevamp .premiumInventoryTrack{height:10px;background:#e3ebee;border-radius:20px;overflow:hidden}
+.adminRevamp .premiumInventoryTrack>span{display:block;height:100%;border-radius:20px;background:#147d73;transition:width .2s ease}
+.adminRevamp .premiumInventoryCard>p{margin:0;color:var(--moriah-muted);font-size:13px;line-height:1.5}
+.adminRevamp .premiumInventoryCard>p[role=alert]{padding:10px;background:#fff0cf;border:1px solid #e0c581;color:#765218;border-radius:7px}
+.adminRevamp .premiumInventoryCard>.adminStatusLine{margin-top:auto;border-top:1px solid var(--moriah-line);padding-top:12px;gap:8px;flex-wrap:wrap}
+.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip>div>svg{display:block;color:var(--moriah-teal);margin-bottom:10px;box-sizing:content-box;padding:8px;background:#e5f3ef;border-radius:9px}
+.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip>div:nth-child(3)>svg{color:#946617;background:#fff3d8}
+.adminRevamp .premiumReception .frontDeskActionGrid>article>svg{color:var(--moriah-teal);margin-bottom:6px}
+.adminRevamp .premiumReception .frontDeskActionGrid>article.isUrgent>svg{color:#a73b3b}
+.adminRevamp .premiumReception .adminPageHeroActions a{display:inline-flex;align-items:center;gap:7px}
+.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip strong{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+@media(max-width:760px){.adminRevamp .premiumInventoryComparison{grid-template-columns:1fr;gap:10px}.adminRevamp .premiumInventoryCard{padding:16px}.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.adminRevamp :is(.premiumFinance,.premiumReception) .adminMetricStrip>div{min-width:0;padding:12px}.adminRevamp .premiumReception .adminPageHeroActions a{min-height:44px}.adminRevamp .premiumFinance .adminMetricStrip strong{font-size:clamp(14px,4vw,20px)!important}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .premiumInventoryTrack>span{transition:none}}
+
+/* Mobile-first daily agenda, retaining the desktop reservation timeline. */
+.mobileAgendaSwitch,.mobileAgenda{display:none}
+@media(max-width:760px){
+.adminRevamp .mobileAgendaSwitch{display:flex;gap:6px;margin:12px;padding:4px;background:#e8eff2;border-radius:10px}
+.adminRevamp .mobileAgendaSwitch button{flex:1;border:0;border-radius:7px;min-height:44px;background:transparent;color:#405d6a;font-weight:750}
+.adminRevamp .mobileAgendaSwitch button[aria-pressed=true]{background:#fff;color:#147d73;box-shadow:0 1px 4px #102c3617}
+.adminRevamp .reservationMapScroll.hideMapOnMobile{display:none}
+.adminRevamp .mobileAgenda{display:grid;gap:10px;padding:0 12px 14px}
+.adminRevamp .mobileAgendaDate{display:flex;align-items:end;gap:8px}
+.adminRevamp .mobileAgendaDate label{display:grid;gap:5px;font-size:12px;font-weight:700;flex:1;min-width:0;color:#405d6a}
+.adminRevamp .mobileAgendaDate input,.adminRevamp .mobileAgendaDate button{border:1px solid #cbdce0;border-radius:8px;min-height:44px;background:#fff;color:#17323e;font-size:16px;padding:8px;box-sizing:border-box;min-width:0}
+.adminRevamp .mobileAgendaDate button{min-width:44px;font-size:24px;line-height:1}
+.adminRevamp .mobileAgendaDate button:disabled{opacity:.4}
+.adminRevamp .mobileAgendaHint{color:#637784;font-size:12px;margin:0;line-height:1.5}
+.adminRevamp .mobileAgendaRoom{display:grid;gap:8px;background:#fff;border:1px solid #dce6ea;padding:12px;border-radius:12px;min-width:0}
+.adminRevamp .mobileAgendaRoomHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;color:#17323e}
+.adminRevamp .mobileAgendaRoomHead>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.adminRevamp .mobileAgendaRoomHead small{font-size:11px;color:#637784}
+.adminRevamp .mobileAgendaState{font-size:10px;font-weight:750;padding:5px 7px;border-radius:7px;max-width:48%;text-align:center}
+.adminRevamp .mobileAgendaState.isFree{background:#e3f2ea;color:#176346}
+.adminRevamp .mobileAgendaState.isBusy{background:#f7dfe0;color:#872e3b}
+.adminRevamp .mobileAgendaState.isWarning{background:#fff0cf;color:#765218}
+.adminRevamp .mobileAgendaEvent{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;min-height:48px;padding:10px;border:1px solid #dce6ea;border-left:4px solid #147d73;border-radius:7px;background:#f1f8f5;color:#17323e}
+.adminRevamp .mobileAgendaEvent>span{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.adminRevamp .mobileAgendaEvent small{font-size:11px;color:#405d6a}
+.adminRevamp .mobileAgendaEvent.isChannel,.adminRevamp .mobileAgendaEvent.isHold,.adminRevamp .mobileAgendaEvent.isManual{border-left-color:#b68b31;background:#fff8e8}
+.adminRevamp .mobileAgendaNew{min-height:44px;border:1px solid #b9dacb;border-radius:8px;color:#176346;background:#eaf6ef;font-weight:750}
+}
+
+
+/* MORIAH PRESENTATION 6.0 — desktop polish, isolated admin workspace. */
+@media(min-width:761px){
+.adminRevamp{--moriah-bg:#eef2f4;--moriah-line:#dbe3e7;--moriah-shadow:0 8px 26px #18323d0a;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.adminRevamp .adminSidebar{background:linear-gradient(165deg,#12252e 0%,#0d2029 70%,#102f38 100%);border-right:1px solid #29414a}
+.adminRevamp .adminBrand{padding-bottom:20px}
+.adminRevamp .adminBrandMark{background:linear-gradient(135deg,#ffe395,#e9b746);box-shadow:0 4px 15px #e9b74628;color:#14232a}
+.adminRevamp .adminBrand b{letter-spacing:.12em}
+.adminRevamp .adminNavLabel{font-size:10px;letter-spacing:.12em;color:#9fb2bc}
+.adminRevamp .adminNavLink{border-radius:8px;min-height:38px}
+.adminRevamp .adminNavLink.isActive{background:#21434b;border-left-color:#f4cb58;box-shadow:inset 0 0 0 1px #6b9a9b26}
+.adminRevamp .adminNavLink.isActive svg{color:#f4cb58}
+.adminRevamp .adminTopbar{min-height:65px;box-shadow:0 3px 12px #152d3508}
+.adminRevamp .adminTopbarStatus{letter-spacing:.025em}
+.adminRevamp .frontDeskHome{max-width:1600px;margin-inline:auto;padding-top:24px}
+.adminRevamp .frontDeskHeading{background:linear-gradient(112deg,#102d39 0%,#17505a 72%,#24656a 100%);border-radius:20px;min-height:162px;box-shadow:0 12px 28px #153b4920;margin-bottom:18px;padding:30px 32px}
+.adminRevamp .frontDeskHeading h1{font-size:clamp(30px,3.1vw,44px);line-height:1.1;font-weight:780}
+.adminRevamp .frontDeskHeading small{letter-spacing:.16em}
+.adminRevamp .frontDeskHeading .premiumHeroAction{box-shadow:0 5px 14px #101e2830;border-radius:10px}
+.adminRevamp .frontDeskShortcuts{gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.adminRevamp .frontDeskShortcuts a{padding:10px 15px;font-weight:650;border-radius:10px}
+.adminRevamp .frontDeskStats{gap:14px}
+.adminRevamp .frontDeskStats .premiumMetric{min-height:182px;padding:18px 20px;border-radius:15px;border-top:3px solid #27947f}
+.adminRevamp .frontDeskStats .premiumMetric.departure{border-top-color:#6688c0}
+.adminRevamp .frontDeskStats .premiumMetric.stay{border-top-color:#56889c}
+.adminRevamp .frontDeskStats .premiumMetric.cleaning{border-top-color:#e1b14d}
+.adminRevamp .premiumMetric strong{font-size:clamp(34px,3.2vw,46px);letter-spacing:-.055em}
+.adminRevamp .frontDeskList,.adminRevamp .frontDeskFooter{border-radius:16px;padding:22px}
+.adminRevamp .premiumListHeading h2{font-size:17px;letter-spacing:-.025em}
+.adminRevamp .frontDeskReservation{padding:12px 8px;border-radius:8px}
+.adminRevamp .frontDeskReservation:hover{background:#147d7309}
+.adminRevamp .premiumManagementLinks>a{padding:15px;border-radius:12px;min-height:72px}
+.adminRevamp .adminPremiumPage .adminPageHero{border-radius:18px;background:linear-gradient(112deg,#e8f3f1,#fff 58%,#fff7e6);padding:26px 30px}
+.adminRevamp .adminPremiumPage .adminMetricStrip{gap:14px}
+.adminRevamp .adminPremiumPage .adminMetricStrip>div{border-radius:14px;border-top:3px solid #81b7ab}
+.adminRevamp .adminPremiumPage .adminMetricStrip strong{letter-spacing:-.04em;font-weight:780}
+.adminRevamp .calendarPremiumV7{border-radius:18px}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero{background:linear-gradient(112deg,#102d39,#17505a);padding:25px 28px}
+.adminRevamp .calendarPremiumV7 .reservationMapToolbar{padding:15px 20px}
+.adminRevamp .calendarPremiumV7 .reservationMapDayHead.isToday{box-shadow:inset 0 -3px #148575}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent{border-radius:7px;box-shadow:0 2px 5px #102b3619}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent:hover{transform:none;box-shadow:0 3px 10px #102b362b}
+.adminRevamp .hostelQuickGrid>button{border-radius:9px;min-height:46px}
+.adminRevamp .premiumInventoryTrack{height:12px}
+}
+@media(min-width:1251px){.adminRevamp .frontDeskStats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:761px) and (prefers-color-scheme:dark){
+.adminRevamp .frontDeskHome .frontDeskShortcuts a:hover{background:#1e4145;color:#a6e6d4}
+.adminRevamp .frontDeskHome .frontDeskReservation:hover{background:#91d6c30b}
+}
+
+
+/* MORIAH NIGHTSHIFT 7.0 — always-dark admin, calendar-first, motion-safe */
+.adminApp.adminRevamp{color-scheme:dark;--admin-bg:#0a111b;--admin-card:#111e2b;--admin-surface:#111e2b;--admin-text:#e7eef6;--admin-ink:#e7eef6;--admin-muted:#a0b1c4;--admin-line:#29394c;--admin-border:#29394c;--moriah-bg:#0a111b;--moriah-card:#111e2b;--moriah-ink:#e7eef6;--moriah-muted:#a0b1c4;--moriah-line:#29394c;--moriah-teal:#5eead4;--moriah-shadow:0 8px 28px #0003;background:#0a111b;color:#e7eef6}
+.adminRevamp .adminWorkspace,.adminRevamp .adminWorkspace main{background:#0a111b!important;color:#e7eef6}
+.adminRevamp .adminSidebar{background:linear-gradient(155deg,#111d2b,#0b1420 75%);border-color:#29394c}
+.adminRevamp .adminTopbar,.adminRevamp .adminMobileDock{background:#101c29;border-color:#29394c;color:#e7eef6}
+.adminRevamp .adminTopbarStatus,.adminRevamp .adminTopbarMeta{color:#a0b1c4}
+.adminRevamp .frontDeskHome{--moriah-card:#111e2b;--moriah-ink:#e7eef6;--moriah-muted:#a0b1c4;--moriah-line:#29394c;--moriah-teal:#5eead4}
+.adminRevamp :is(.adminSectionCard,.adminListCard,.adminModuleCard,.adminTodayCard,.adminStats article,.adminPremiumPage .adminMetricStrip>div,.premiumManagementLinks>a,.frontDeskShortcuts a){background:#111e2b!important;color:#e7eef6;border-color:#29394c!important;box-shadow:0 6px 22px #0002}
+.adminRevamp :is(.adminPageHero,.adminPremiumPage .adminPageHero){background:linear-gradient(115deg,#122b39,#111e2b)!important;color:#e7eef6;border-color:#29394c}
+.adminRevamp :is(.adminPageHero,.adminPremiumPage,.frontDeskHome) :is(h1,h2,h3){color:#e7eef6}
+.adminRevamp :is(.adminPageHero,.adminPremiumPage) p{color:#a0b1c4}
+.adminRevamp .adminWorkspace :is(input:not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea){background:#0c1724!important;color:#e7eef6!important;border-color:#36485a!important;color-scheme:dark}
+.adminRevamp .adminWorkspace input::placeholder{color:#8396ac}
+.adminRevamp .adminWorkspace :is(.adminSecondaryAction,.adminInlineActions>a){background:#172638;color:#d9e9f4;border:1px solid #36485a}
+.adminRevamp .adminWorkspace .adminPrimaryAction{background:#5eead4;color:#092d2a;border-color:#5eead4}
+.adminRevamp .adminWorkspace .adminPageNote{background:#18283a;color:#c2d2e4;border-color:#394c61}
+.adminRevamp .adminWorkspace :is(th,td){border-color:#29394c}
+.adminRevamp .adminWorkspace th{background:#18283a;color:#cad8e5}
+.adminRevamp .reservationMapPage{display:flex;flex-direction:column;gap:14px;min-width:0;max-width:none}
+.adminRevamp .reservationMapPage>.adminPageHero{order:0;margin:0;padding:18px 22px;border-radius:14px}
+.adminRevamp .reservationMapPage>.adminPageHero h1{font-size:clamp(24px,2.6vw,34px);margin:6px 0}
+.adminRevamp .reservationMapPage>.adminPageHero p{margin:6px 0;font-size:13px}
+.adminRevamp .reservationMapPage>.calendarFocusToolbar{order:1;margin:0;padding:13px 18px;background:#111e2b;border:1px solid #29394c;box-shadow:none}
+.adminRevamp .reservationMapPage>.calendarFocusToolbar h2{font-size:19px}
+.adminRevamp .reservationMapPage>.calendarPremiumV7{order:2}
+.adminRevamp .reservationMapPage>#mapa-de-camas{order:3}
+.adminRevamp .reservationMapPage>.calendarWidgetAdmin{order:4}
+.adminRevamp .reservationMapPage>.adminSectionCard{order:5}
+.adminRevamp .calendarSettingsSummary{background:#111e2b!important;color:#dbe9f5!important;border-color:#29394c!important}
+.adminRevamp .calendarPremiumV7{--calendar-accent:#5eead4;--calendar-border:#29394c;background:#101b29;color:#e7eef6;border:1px solid #29394c;box-shadow:0 14px 42px #0004;gap:10px;overflow:visible;border-radius:16px}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero{background:linear-gradient(110deg,#14283a,#153d43);padding:18px 22px;border-bottom:1px solid #31515b}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero h1{font-size:clamp(24px,2.5vw,34px)}
+.adminRevamp .calendarPremiumV7 .calendarPremiumEyebrow{color:#78e4d6}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapToolbar,.calendarDirectCommandBar,.calendarEnhancedToolbar){background:#131f2e;border-color:#29394c;color:#dbe7f3;box-shadow:none;border-radius:10px;margin:0 12px;padding:10px 13px}
+.adminRevamp .calendarPremiumV7 .calendarDirectCommandBar{grid-template-columns:auto auto minmax(150px,1fr)}
+.adminRevamp .calendarPremiumV7 .calendarDirectCommandBar :is(b,p,small){color:#b8c9da}
+.adminRevamp .calendarPremiumV7 .calendarEnhancedTitle small{color:#b0c2d3;opacity:1}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapToolbar,.calendarDirectCommandBar,.calendarEnhancedToolbar,.reservationMapRoom,.mobileCalendarQuickActions) button{background:#18283a;color:#dbe7f3;border:1px solid #36485a;border-radius:8px;transition:background .18s ease,border-color .18s ease,box-shadow .18s ease}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapToolbar,.calendarDirectCommandBar,.calendarEnhancedToolbar,.reservationMapRoom) button:hover:not(:disabled){background:#233b4b;border-color:#5eead4}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapViews,.calendarDirectCommandBar,.calendarDensitySwitch) button.isActive{background:#5eead4!important;color:#092b28!important;border-color:#5eead4!important;box-shadow:0 2px 10px #5eead41a}
+.adminRevamp .calendarPremiumV7 .reservationMapRange span,.adminRevamp .calendarPremiumV7 .reservationMapHint{color:#9db1c4}
+.adminRevamp .calendarPremiumV7 .calendarDensitySwitch{background:#0c1724;border-color:#34465a}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics{margin:0 12px;gap:8px}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics>div{background:#142334!important;color:#e7eef6!important;border:1px solid #29394c!important;border-radius:10px;padding:10px 13px;box-shadow:none}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics small{color:#a0b1c4!important;font-size:11px}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics strong{color:#f0f8ff!important;font-size:25px}
+.adminRevamp .calendarPremiumV7 .reservationLegend{margin:0 14px;padding:5px 0;color:#b9c9da;font-size:11px}
+.adminRevamp .calendarPremiumV7 .reservationLegend i{border-radius:4px;border:0}
+.adminRevamp .calendarPremiumV7 .reservationMapScroll{background:#0d1723;border-color:#304156;max-height:65vh;min-height:160px;margin:0 12px 14px;max-width:calc(100% - 24px);scrollbar-color:#415871 #0c1521;scrollbar-width:thin;isolation:isolate}
+.adminRevamp .calendarPremiumV7 .reservationMapHeader{background:#18283a;z-index:8}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapRoomHeader,.reservationMapRoom){background:#142334!important;color:#e5eff8!important;border-color:#33465a;box-shadow:4px 0 9px #0003}
+.adminRevamp .calendarPremiumV7 .reservationMapRoomHeader{z-index:9;color:#b6cadb!important}
+.adminRevamp .calendarPremiumV7 .reservationMapRoom{z-index:5}
+.adminRevamp .calendarPremiumV7 .reservationMapRoom :is(small,span){color:#9eb2c7!important;font-size:10px}
+.adminRevamp .calendarPremiumV7 .reservationMapRoom strong{font-size:13px;line-height:1.3}
+.adminRevamp .calendarPremiumV7 .reservationMapDayHead{background:#172638;color:#e8f3fc;border-color:#2b3b4f;padding:9px 4px}
+.adminRevamp .calendarPremiumV7 .reservationMapDayHead small{color:#a4b9ce}
+.adminRevamp .calendarPremiumV7 .reservationMapDayHead.isToday{background:#16443f;color:#a0f7e7;box-shadow:inset 0 -3px #5eead4}
+.adminRevamp .calendarPremiumV7 .reservationMapDayHead.isHoveredDay{background:#223e4e!important;box-shadow:inset 0 -3px #5eead4}
+.adminRevamp .calendarPremiumV7 .reservationMapRow{border-bottom:1px solid #344357}
+.adminRevamp .calendarPremiumV7 .reservationMapCell{background:#0f1b29!important;border-color:#26364a!important;transition:background .13s ease,box-shadow .13s ease}
+.adminRevamp .calendarPremiumV7 .frontDeskRoomGroup:nth-child(odd) .reservationMapCell{background:#111f2e!important}
+.adminRevamp .calendarPremiumV7 .reservationMapCell.isToday{background:#132c31!important}
+.adminRevamp .calendarPremiumV7 .reservationMapCell.isOccupied{background:#172334!important;cursor:not-allowed}
+.adminRevamp .calendarPremiumV7 .reservationMapCell.isAvailableHighlighted,.adminRevamp .calendarPremiumV7 .reservationMapCell.isDropAllowed{background:#153c36!important}
+.adminRevamp .calendarPremiumV7 .reservationMapCellButton:hover:not([aria-disabled=true]),.adminRevamp .calendarPremiumV7 .reservationMapCell.isRangeSelecting,.adminRevamp .calendarPremiumV7 .reservationMapCell.isDropHover{background:#225c50!important;box-shadow:inset 0 0 0 1px #5eead4!important;outline:none}
+.adminRevamp .calendarPremiumV7 .reservationMapCellButton:focus-visible{outline:2px solid #5eead4!important;outline-offset:-2px}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent{border:1px solid transparent;border-left-width:3px;border-radius:7px;gap:5px;margin:3px 2px;padding:4px 7px;color:#ecf5fb;box-shadow:0 3px 9px #0003;transition:filter .18s,box-shadow .18s,border-color .18s;min-height:24px}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent b{font-size:11px;font-weight:700}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent small{font-size:9px;opacity:.86}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapEvent,.reservationLegend i).isConfirmed{background:#5a4220;border-color:#dcb35d;color:#ffedc3}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapEvent,.reservationLegend i).isCheckedIn{background:#174d42;border-color:#5eead4;color:#d1fff2}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapEvent,.reservationLegend i).isChannel{background:#203c61;border-color:#82b6ff;color:#e2efff}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapEvent,.reservationLegend i).isHold{background:#42315b;border-color:#ba9bf7;color:#f0e6ff}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapEvent,.reservationLegend i).isManual{background:#562e3e;border-color:#f291a5;color:#ffe5ec}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent:hover{filter:brightness(1.2);box-shadow:0 0 0 1px #ffffff22,0 5px 15px #0005;transform:none!important;z-index:4}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent[aria-expanded=true]{outline:2px solid #e9f6ff;outline-offset:1px}
+.adminRevamp .calendarPremiumV7 .frontDeskDrawer{background:#111e2b!important;color:#e7eef6!important;border-color:#354b60!important;box-shadow:-18px 0 54px #0008;animation:moriahNightDrawer .24s cubic-bezier(.2,.8,.2,1) both}
+.adminRevamp .calendarPremiumV7 .reservationDetailHead{background:#111e2b!important;border-color:#29394c}
+.adminRevamp .calendarPremiumV7 .reservationDetailGrid>div{background:#17283b!important;border-color:#35465b!important;color:#e7eef6}
+.adminRevamp .calendarPremiumV7 .reservationDetailGrid small{color:#a8bcd0}
+.adminRevamp .calendarPremiumV7 .calendarQuickEditHeading{background:#16333a;border-color:#28505a;color:#e2f4f2}
+.adminRevamp .calendarPremiumV7 .calendarQuickCommands :is(a,button),.adminRevamp .calendarPremiumV7 .reservationDetailHead button{background:#1b2d3e;color:#e7eef6;border-color:#3a5064}
+.adminRevamp .calendarPremiumV7 .calendarQuickCommands .danger{background:#572a3a;color:#ffe0e8;border-color:#a84e68}
+.adminRevamp .calendarPremiumV7 .hostelTimeline{background:#0c1724;border-color:#29394c;animation:moriahNightReveal .2s ease-out both}
+.adminRevamp .calendarPremiumV7 .hostelTimeline>p{color:#a4b8cb}
+.adminRevamp .calendarPremiumV7 .hostelTimelineRow>strong{background:#142334;color:#c5d6e6;border-color:#34465a}
+.adminRevamp .calendarPremiumV7 .hostelTimelineCell{border-color:#233345;transition:filter .16s,box-shadow .16s}
+.adminRevamp .calendarPremiumV7 .hostelTimelineCell:hover{filter:brightness(1.25);box-shadow:inset 0 0 0 1px #95e9db}
+.adminRevamp .calendarPremiumV7 .hostelTimelineCell.hostelOpen{background:#14372f;color:#a6edcf}
+.adminRevamp .calendarPremiumV7 .hostelTimelineCell.hostelTaken{background:#23476a;color:#d4eaff}
+.adminRevamp .calendarPremiumV7 .hostelTimelineCell.hostelReview{background:#54411f;color:#ffe2a0}
+.adminRevamp .calendarPremiumV7 .hostelQuickPicker{background:#142334;color:#dceaf5;border-color:#35465a}
+.adminRevamp .calendarPremiumV7 .hostelQuickGrid>button{background:#153b31;color:#b9f4db;border-color:#337b62;transition:background .16s,box-shadow .16s,transform .16s}
+.adminRevamp .calendarPremiumV7 .hostelQuickGrid>button[aria-pressed=true]{background:#225b50;color:#e4fff7;border-color:#5eead4;box-shadow:0 0 0 2px #5eead425}
+.adminRevamp .calendarPremiumV7 .hostelQuickGrid>button:disabled:not([aria-pressed=true]){background:#472b37;color:#f0b1c0;border-color:#744155}
+.adminRevamp .calendarPremiumV7 .hostelQuickGrid>button:hover:not(:disabled){transform:translateY(-1px)}
+.adminRevamp #mapa-de-camas{background:#111e2b;color:#e7eef6;border-color:#29394c;box-shadow:0 10px 32px #0003}
+.adminRevamp #mapa-de-camas :is([class*="_cabin__"],[class*="_detail__"],[class*="_bunk__"],[class*="_stats__"]>div){background:#162638;color:#e7eef6;border-color:#35465a}
+.adminRevamp #mapa-de-camas :is([class*="_eyebrow__"],[class*="_detailNumber__"]){color:#5eead4}
+.adminRevamp #mapa-de-camas :is([class*="_cabinTop__"],[class*="_bunkTitle__"],[class*="_cabinFoot__"]){color:#a9bfd0}
+.adminRevamp #mapa-de-camas [class*="_stats__"]>div>svg{color:#5eead4}
+.adminRevamp #mapa-de-camas :is([class*="_seatFree__"],[class*="_free__"],[class*="_statusFree__"]){background:#173a32;color:#baf4dc;border-color:#387b64}
+.adminRevamp #mapa-de-camas :is([class*="_seatBusy__"],[class*="_busy__"],[class*="_statusBusy__"]){background:#512d3a;color:#ffd0d9;border-color:#8f5366}
+.adminRevamp #mapa-de-camas :is([class*="_seatUncertain__"],[class*="_warning__"]){background:#514020;color:#ffe4a6;border-color:#98733a}
+.adminRevamp #mapa-de-camas [class*="_seatActive__"]{outline:2px solid #5eead4;outline-offset:2px}
+.adminRevamp #mapa-de-camas [class*="_seat__"]{transition:transform .18s cubic-bezier(.2,.8,.2,1),filter .18s,box-shadow .18s}
+.adminRevamp #mapa-de-camas [class*="_seat__"]:hover{transform:translateY(-2px);filter:brightness(1.2);box-shadow:0 5px 12px #0003}
+.adminRevamp #mapa-de-camas [class*="_primary__"]{background:#17685c;color:#f1fffb!important}
+.adminRevamp #mapa-de-camas [class*="_alert__"]{color:#ffe2a0}
+.adminRevamp .calendarPremiumV7[aria-busy=true],.adminRevamp .calendarPremiumV7 .reservationMapScroll[aria-busy=true]{opacity:.78;transition:opacity .15s}
+@keyframes moriahNightDrawer{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+@keyframes moriahNightReveal{from{opacity:.35;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+@media(min-width:761px){.adminRevamp .calendarPremiumV7 .reservationMapToolbar{position:sticky;top:0;z-index:12}.adminRevamp .calendarFocusPage .reservationMapScroll{max-height:calc(100dvh - 250px)}}
+@media(max-width:760px){.adminRevamp .calendarPremiumV7 .calendarDirectCommandBar{grid-template-columns:1fr}.adminRevamp .calendarPremiumV7 .reservationMapScroll{max-height:60vh}.adminRevamp .calendarPremiumV7 .frontDeskDrawer{animation-name:moriahNightReveal}.adminRevamp .calendarPremiumV7 .mobileAgendaRoom,.adminRevamp .calendarPremiumV7 .mobileAgendaSwitch{background:#142334;color:#e7eef6;border-color:#35465a}.adminRevamp .calendarPremiumV7 .mobileAgendaEvent{background:#1b3c42;color:#e7eef6;border-color:#35756f}.adminRevamp .calendarPremiumV7 .mobileAgendaRoomHead{color:#e7eef6}.adminRevamp .calendarPremiumV7 .mobileAgendaSwitch button[aria-pressed=true]{background:#5eead4;color:#092b28}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .calendarPremiumV7 *,.adminRevamp #mapa-de-camas *{animation:none!important;transition:none!important}}
+
+
+/* MORIAH NIGHTSHIFT 8.0 — reservation command center / presentation density */
+.adminRevamp .reservationMapPage{gap:10px}
+.adminRevamp .reservationMapPage>.adminPageHero{background:#0a111b!important;border:0;padding:0 2px 6px;box-shadow:none;align-items:center}
+.adminRevamp .reservationMapPage>.adminPageHero h1{font-size:clamp(22px,2.4vw,30px);letter-spacing:-.035em;line-height:1.1}
+.adminRevamp .reservationMapPage>.adminPageHero p{font-size:12px;margin:4px 0;color:#a0b1c4}
+.adminRevamp .reservationMapPage>.calendarFocusToolbar{padding:8px 12px;gap:8px;border-radius:9px}
+.adminRevamp .calendarFocusToolbar small{font-size:9px;color:#a0b1c4;letter-spacing:.1em}
+.adminRevamp .calendarFocusToolbar h2{font-size:15px;margin:2px 0}
+.adminRevamp .calendarFocusToolbar .adminSecondaryAction{min-height:32px;padding:6px 10px;font-size:11px}
+.adminRevamp .calendarPremiumV7{gap:8px;border-radius:13px;box-shadow:0 14px 40px #0004;--night-motion:cubic-bezier(.2,.75,.2,1)}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero{padding:13px 18px;border-radius:12px 12px 0 0;position:relative;overflow:hidden;background:radial-gradient(ellipse at 94% 0,#285b5b55,transparent 55%),linear-gradient(112deg,#132538,#152e37)}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero h1{font-size:clamp(22px,2.2vw,29px);margin:4px 0}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero p{font-size:11px}
+.adminRevamp .calendarPremiumV7 .calendarLiveDot{background:#5eead4;box-shadow:0 0 0 4px #5eead41f}
+.adminRevamp .calendarPremiumV7 .reservationMapToolbar{margin:0 10px;padding:8px 10px;gap:7px;border-radius:8px}
+.adminRevamp .calendarPremiumV7 .reservationMapToolbar :is(button,input,select){min-height:34px;padding:6px 10px;font-size:12px;line-height:1.25}
+.adminRevamp .calendarPremiumV7 .reservationMapToolbar .reservationMapNav{gap:4px}
+.adminRevamp .calendarPremiumV7 .reservationMapNav>button:first-child,.adminRevamp .calendarPremiumV7 .reservationMapNav>button:last-child{font-size:17px;padding:4px 12px}
+.adminRevamp .calendarPremiumV7 .reservationMapRange{font-size:12px;gap:5px}
+.adminRevamp .calendarPremiumV7 .reservationMapSearch{min-width:140px;flex:1 1 150px}
+.adminRevamp .calendarPremiumV7 .calendarDirectCommandBar,.adminRevamp .calendarPremiumV7 .calendarEnhancedToolbar{margin:0 10px;padding:7px 10px;border-radius:8px;gap:8px}
+.adminRevamp .calendarPremiumV7 .calendarDirectCommandBar small{font-size:9px}
+.adminRevamp .calendarPremiumV7 .calendarDirectCommandBar b{font-size:12px}
+.adminRevamp .calendarPremiumV7 .calendarDirectCommandBar p{font-size:11px;line-height:1.4}
+.adminRevamp .calendarPremiumV7 .calendarEnhancedTitle>span{width:29px;height:29px;border-radius:8px;font-size:16px;background:#1b4d4a;color:#a7fff0}
+.adminRevamp .calendarPremiumV7 .calendarEnhancedTitle strong{font-size:12px}
+.adminRevamp .calendarPremiumV7 .calendarEnhancedTitle small{font-size:10px}
+.adminRevamp .calendarPremiumV7 .calendarEnhancedToolbar :is(button,label){font-size:11px}
+.adminRevamp .calendarPremiumV7 .calendarDensitySwitch{padding:3px;gap:2px}
+.adminRevamp .calendarPremiumV7 .calendarDensitySwitch button{padding:6px 8px}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics{margin:0 10px;gap:6px}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics>div{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-width:0;padding:9px 12px;border-radius:8px}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics strong{font-size:23px;letter-spacing:-.04em;line-height:1;color:#9cebdd!important;font-variant-numeric:tabular-nums}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics small{font-weight:650;line-height:1.25;max-width:125px}
+.adminRevamp .calendarPremiumV7 .reservationLegend{margin:0 12px;padding:4px 0;gap:8px 15px;align-items:center}
+.adminRevamp .calendarPremiumV7 .reservationLegend i{width:10px;height:10px;border-radius:3px}
+.adminRevamp .calendarPremiumV7 .reservationMapScroll{margin:0 10px 10px;border-radius:9px;max-width:calc(100% - 20px);max-height:72vh;scrollbar-gutter:stable;overscroll-behavior:contain;box-shadow:inset 0 0 0 1px #30415633}
+.adminRevamp .calendarPremiumV7 .reservationMapHeader{box-shadow:0 3px 8px #0004}
+.adminRevamp .calendarPremiumV7 .reservationMapRoomHeader{font-size:10px;padding:12px 10px;letter-spacing:.1em}
+.adminRevamp .calendarPremiumV7 .reservationMapRoom{background:#132232!important;padding:8px 10px;gap:4px}
+.adminRevamp .calendarPremiumV7 .reservationMapRoom strong{font-size:13px;line-height:1.2;letter-spacing:-.02em}
+.adminRevamp .calendarPremiumV7 .reservationMapRoom small{font-size:10px;font-weight:750;color:#81b4c3!important}
+.adminRevamp .calendarPremiumV7 .reservationMapRoom button{font-size:10px;min-height:30px;padding:5px 8px;white-space:normal}
+.adminRevamp .calendarPremiumV7 .reservationMapDayHead{padding:8px 2px;font-variant-numeric:tabular-nums}
+.adminRevamp .calendarPremiumV7 .reservationMapDayHead b{font-size:16px}
+.adminRevamp .calendarPremiumV7 .reservationMapDayHead small{font-size:10px}
+.adminRevamp .calendarPremiumV7 .reservationMapCell.isToday{box-shadow:inset 1px 0 #5eead433,inset -1px 0 #5eead433}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent{position:relative;justify-content:flex-start;gap:6px;padding:4px 7px;border-radius:5px;border-left-width:3px;transition:filter .14s var(--night-motion),box-shadow .18s var(--night-motion),border-color .18s var(--night-motion);will-change:auto}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent b{flex:1;font-size:11px;letter-spacing:.005em}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent small{flex-shrink:1;overflow:hidden;text-overflow:ellipsis;max-width:38%;font-size:9px}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent[aria-expanded=true]{outline:2px solid #5eead4;outline-offset:-1px;box-shadow:0 0 0 3px #5eead420;filter:brightness(1.15)}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent.isDraggable:active{filter:brightness(1.25);box-shadow:0 0 0 2px #5eead488}
+.adminRevamp .calendarPremiumV7 .calendarDragBanner{background:#193b42;color:#c8fff3;border:1px solid #53b6a6;border-radius:10px;box-shadow:0 10px 24px #0005}
+.adminRevamp .calendarPremiumV7 .frontDeskDrawer{border-left:1px solid #426076!important;animation:moriahCommandDrawer .26s cubic-bezier(.16,1,.3,1) both}
+.adminRevamp .calendarPremiumV7 .reservationDetailHead h2{font-size:25px;color:#f0f8ff;letter-spacing:-.035em}
+.adminRevamp .calendarPremiumV7 .reservationDetailHead small{color:#81ddcd;font-size:10px;letter-spacing:.08em}
+.adminRevamp .calendarPremiumV7 .reservationDetailHead p{color:#9fb8ca}
+.adminRevamp .calendarPremiumV7 .reservationDetailGrid>div b{font-size:16px;font-variant-numeric:tabular-nums}
+.adminRevamp .calendarPremiumV7 .hostelQuickGrid>button{border-radius:8px;min-height:49px}
+.adminRevamp .calendarPremiumV7 .hostelTimelineRow>strong{font-size:11px;padding:7px 10px}
+.adminRevamp .calendarPremiumV7 .hostelTimelineCell{min-height:29px;border-radius:4px}
+.adminRevamp #mapa-de-camas{border-radius:13px;margin-bottom:10px}
+.adminRevamp #mapa-de-camas [class*="_header__"] h2{font-size:27px;letter-spacing:-.04em}
+.adminRevamp #mapa-de-camas [class*="_stats__"]>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:3px 9px}
+.adminRevamp #mapa-de-camas [class*="_stats__"]>div>span{grid-column:2;opacity:1;color:#a6bace}
+.adminRevamp #mapa-de-camas [class*="_stats__"]>div>svg{grid-row:1/3;align-self:start;margin-top:4px}
+.adminRevamp #mapa-de-camas [class*="_cabin__"]{background:#0d1825;border-radius:14px;padding:16px}
+.adminRevamp #mapa-de-camas [class*="_seatGrid__"]{max-width:none;gap:12px}
+.adminRevamp #mapa-de-camas [class*="_bunk__"]{padding:9px;background:#142436;border:1px solid #31465d;box-shadow:0 5px 12px #0002;border-radius:11px;gap:6px}
+.adminRevamp #mapa-de-camas [class*="_bunkTitle__"]{font-size:11px;letter-spacing:.04em;color:#d3e3ef;padding:3px 0 7px;border-bottom:1px solid #304358}
+.adminRevamp #mapa-de-camas [class*="_seat__"]{min-height:60px;display:grid;grid-template-columns:22px minmax(0,1fr);grid-template-rows:auto auto;gap:1px 6px;align-items:center;text-align:left;padding:7px 8px;border-radius:7px;justify-items:start}
+.adminRevamp #mapa-de-camas [class*="_seat__"]>svg{grid-row:1/3;opacity:.85}
+.adminRevamp #mapa-de-camas [class*="_seat__"] strong{font-size:12px;line-height:1.1}
+.adminRevamp #mapa-de-camas [class*="_seat__"] small{font-size:10px;line-height:1.1}
+.adminRevamp #mapa-de-camas [class*="_seatActive__"]{outline:2px solid #5eead4;outline-offset:1px;box-shadow:0 0 16px #5eead41f}
+.adminRevamp #mapa-de-camas [class*="_detail__"]{background:#142436;border-radius:11px}
+.adminRevamp #mapa-de-camas [class*="_detailNumber__"]{font-size:50px;line-height:1.1}
+.adminRevamp #mapa-de-camas [class*="_booking__"]{border-top:1px solid #304358;padding-top:12px;margin-top:16px}
+@media(min-width:761px){.adminRevamp .calendarPremiumV7 .reservationMapScroll{min-height:220px}.adminRevamp .calendarFocusPage .reservationMapScroll{max-height:calc(100dvh - 205px)}.adminRevamp .calendarPremiumV7 .reservationMapToolbar{top:0}.adminRevamp .calendarPremiumV7 .calendarEnhancedToolbar{justify-content:space-between}}
+@media(min-width:1450px){.adminRevamp #mapa-de-camas [class*="_seatGrid__"]{grid-template-columns:repeat(3,minmax(0,1fr))}.adminRevamp .calendarPremiumV7 .reservationMapRoom strong{font-size:14px}}
+@media(max-width:760px){.adminRevamp .calendarPremiumV7 .reservationMapMetrics>div{flex-direction:column;align-items:flex-start}.adminRevamp .calendarPremiumV7 .reservationMapToolbar :is(button,input,select){min-height:44px}.adminRevamp .calendarPremiumV7 .frontDeskDrawer{animation-name:moriahNightReveal}.adminRevamp #mapa-de-camas [class*="_seat__"]{min-height:68px}}
+@keyframes moriahCommandDrawer{from{opacity:.25;transform:translateX(36px)}to{opacity:1;transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .calendarPremiumV7 .frontDeskDrawer,.adminRevamp .calendarPremiumV7 .reservationMapEvent,.adminRevamp #mapa-de-camas [class*="_seat__"]{animation:none!important;transition:none!important;transform:none!important}}
+
+
+/* MORIAH SOFT 8.2 — soft surfaces and fluid interaction, no business logic changes. */
+.adminRevamp .reservationMapPage{--soft-ease:cubic-bezier(.22,.85,.28,1);--soft-outline:#ffffff0e;--soft-panel:#121e2c;--soft-muted:#9eafc2}
+.adminRevamp .reservationMapPage>.calendarFocusToolbar{background:#131f2e;border:1px solid #ffffff0a;border-radius:16px;padding:11px 15px}
+.adminRevamp .reservationMapPage>.calendarFocusToolbar .adminSecondaryAction,.adminRevamp .reservationMapPage>.adminPageHero .adminSecondaryAction{border-radius:999px;padding:8px 14px}
+.adminRevamp .calendarPremiumV7{border-radius:22px;background:#111c29;border-color:#ffffff0d;box-shadow:0 20px 55px #0004;gap:11px}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero{border-radius:21px 21px 0 0;padding:17px 23px;background:radial-gradient(ellipse at 88% 5%,#2b69624d,transparent 62%),linear-gradient(115deg,#17283b,#173038);border-bottom:1px solid #ffffff0d}
+.adminRevamp .calendarPremiumV7 .calendarPremiumHero h1{font-weight:740;letter-spacing:-.045em}
+.adminRevamp .calendarPremiumV7 .calendarLiveDot{box-shadow:0 0 0 5px #5eead41a,0 0 14px #5eead43b}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapToolbar,.calendarDirectCommandBar,.calendarEnhancedToolbar){border:1px solid #ffffff0b;background:#172433;border-radius:15px;padding:9px 13px}
+.adminRevamp .calendarPremiumV7 .reservationMapToolbar{box-shadow:0 5px 20px #0002}
+.adminRevamp .calendarPremiumV7 .reservationMapToolbar :is(button,input,select),.adminRevamp .calendarPremiumV7 .calendarDirectCommandBar button,.adminRevamp .calendarPremiumV7 .calendarEnhancedToolbar>button{border-radius:999px;border-color:#ffffff15;padding-inline:13px;transition:background .2s var(--soft-ease),box-shadow .2s var(--soft-ease),border-color .2s var(--soft-ease),transform .2s var(--soft-ease)}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapToolbar,.calendarDirectCommandBar,.calendarEnhancedToolbar) button:hover:not(:disabled){background:#243b4a;border-color:#5eead44d;transform:translateY(-1px);box-shadow:0 5px 13px #0002}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapToolbar,.calendarDirectCommandBar,.calendarEnhancedToolbar) button:active:not(:disabled){transform:scale(.96)}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapViews,.reservationMapNav,.calendarDensitySwitch){background:#0e1926;border:1px solid #ffffff0b;border-radius:999px;padding:3px;gap:3px}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapViews,.reservationMapNav,.calendarDensitySwitch) button{border-radius:999px;border-color:transparent;background:transparent}
+.adminRevamp .calendarPremiumV7 :is(.reservationMapViews,.calendarDensitySwitch,.calendarDirectCommandBar) button.isActive{background:#89e4d3!important;color:#123a36!important;border-color:transparent!important;box-shadow:0 4px 15px #5eead42b}
+.adminRevamp .calendarPremiumV7 .reservationMapToolbar .adminSecondaryAction{border-radius:999px}
+.adminRevamp .calendarPremiumV7 .calendarEnhancedTitle>span{border-radius:12px;background:linear-gradient(145deg,#28534f,#173737)}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics{gap:9px}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics>div{border-radius:15px;background:linear-gradient(135deg,#1a2a3a,#152332)!important;border:1px solid #ffffff0e!important;padding:12px 14px;box-shadow:0 5px 15px #0002;transition:background .2s var(--soft-ease)}
+.adminRevamp .calendarPremiumV7 .reservationMapMetrics>div:hover{background:#1d3443!important}
+.adminRevamp .calendarPremiumV7 .reservationLegend{gap:10px 17px;padding:4px 3px}
+.adminRevamp .calendarPremiumV7 .reservationLegend i{width:9px;height:9px;border-radius:50%;box-shadow:0 0 8px currentColor}
+.adminRevamp .calendarPremiumV7 .reservationMapScroll{border-radius:16px;border:1px solid #ffffff12;box-shadow:0 6px 24px #0003;scrollbar-color:#354d60 #0e1926;background:#101c29}
+.adminRevamp .calendarPremiumV7 .reservationMapHeader{background:#1a2a3a;box-shadow:0 4px 15px #0003}
+.adminRevamp .calendarPremiumV7 .reservationMapDayHead{border-color:#ffffff0b;background:#192939;padding:10px 3px}
+.adminRevamp .calendarPremiumV7 .reservationMapDayHead.isToday{background:#234740;box-shadow:inset 0 -2px #89e4d3;color:#c3fff1}
+.adminRevamp .calendarPremiumV7 .reservationMapRoom,.adminRevamp .calendarPremiumV7 .reservationMapRoomHeader{background:#172636!important;border-color:#ffffff0d;box-shadow:3px 0 12px #0002}
+.adminRevamp .calendarPremiumV7 .reservationMapRoom button{border-radius:999px;border-color:#ffffff17;padding:6px 10px}
+.adminRevamp .calendarPremiumV7 .reservationMapRow{border-color:#ffffff12}
+.adminRevamp .calendarPremiumV7 .reservationMapCell{border-color:#ffffff09!important;background:#111d2a!important;transition:background .18s var(--soft-ease),box-shadow .18s var(--soft-ease)}
+.adminRevamp .calendarPremiumV7 .frontDeskRoomGroup:nth-child(odd) .reservationMapCell{background:#142130!important}
+.adminRevamp .calendarPremiumV7 .reservationMapCell.isOccupied{background:#172536!important}
+.adminRevamp .calendarPremiumV7 .reservationMapCell.isToday{background:#193336!important;box-shadow:inset 1px 0 #5eead41c,inset -1px 0 #5eead41c}
+.adminRevamp .calendarPremiumV7 .reservationMapCell.isDropAllowed,.adminRevamp .calendarPremiumV7 .reservationMapCell.isAvailableHighlighted{background:#193e36!important}
+.adminRevamp .calendarPremiumV7 .reservationMapCell.isDropHover,.adminRevamp .calendarPremiumV7 .reservationMapCell.isRangeSelecting,.adminRevamp .calendarPremiumV7 .reservationMapCellButton:hover:not([aria-disabled=true]){background:#27564b!important;box-shadow:inset 0 0 0 1px #89e4d388!important}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent{border-radius:999px;margin:4px 3px;padding:4px 10px;border-left-width:1px;min-height:22px;box-shadow:0 3px 10px #0003;transition:filter .2s var(--soft-ease),box-shadow .2s var(--soft-ease),border-color .2s var(--soft-ease);isolation:isolate}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent:before{content:"";width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:currentColor;opacity:.85;pointer-events:none}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent.isConfirmed{background:linear-gradient(110deg,#634c2b,#4a3924);border-color:#b99a5980;color:#ffe4ae}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent.isCheckedIn{background:linear-gradient(110deg,#245d51,#194139);border-color:#65d6bd80;color:#c7ffed}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent.isChannel{background:linear-gradient(110deg,#2b4c70,#20334e);border-color:#82b6ff80;color:#d9eaff}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent.isHold{background:linear-gradient(110deg,#503b6a,#352b4c);border-color:#ba9bf780;color:#efdeff}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent.isManual{background:linear-gradient(110deg,#683e50,#4a2e3e);border-color:#f291a580;color:#ffe1ea}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent:hover{filter:brightness(1.18);box-shadow:0 3px 16px #0005,0 0 0 1px #ffffff24}
+.adminRevamp .calendarPremiumV7 .reservationMapEvent[aria-expanded=true]{outline:2px solid #89e4d3;outline-offset:0;box-shadow:0 0 16px #5eead433;filter:brightness(1.12)}
+.adminRevamp .calendarPremiumV7 .frontDeskDrawer{border-radius:25px 0 0 25px!important;background:#132030!important;box-shadow:-16px 0 60px #0007;animation:moriahSoftSlide .32s cubic-bezier(.16,1,.3,1) both}
+.adminRevamp .calendarPremiumV7 .reservationDetailHead{background:#132030!important;border-color:#ffffff10}
+.adminRevamp .calendarPremiumV7 .reservationDetailHead button,.adminRevamp .calendarPremiumV7 .calendarQuickCommands :is(button,a){border-radius:999px}
+.adminRevamp .calendarPremiumV7 .reservationDetailGrid>div,.adminRevamp .calendarPremiumV7 .calendarQuickEditHeading,.adminRevamp .calendarPremiumV7 .hostelQuickPicker{border-radius:15px;border-color:#ffffff10!important}
+.adminRevamp .calendarPremiumV7 .hostelQuickGrid>button{border-radius:13px;transition:transform .2s var(--soft-ease),box-shadow .2s var(--soft-ease),background .2s var(--soft-ease)}
+.adminRevamp .calendarPremiumV7 .hostelQuickGrid>button[aria-pressed=true]{box-shadow:0 0 0 1px #89e4d3,0 0 18px #5eead425}
+.adminRevamp .calendarPremiumV7 .hostelTimeline{background:#101c29;border-color:#ffffff0b}
+.adminRevamp .calendarPremiumV7 .hostelTimelineRow>strong{border-color:#ffffff0b}
+.adminRevamp .calendarPremiumV7 .hostelTimelineCell{border-color:#ffffff0c;border-radius:7px}
+.adminRevamp #mapa-de-camas{border-radius:22px;border-color:#ffffff0e;background:#131f2e}
+.adminRevamp #mapa-de-camas :is([class*="_cabin__"],[class*="_detail__"]){border-radius:20px;border-color:#ffffff0f}
+.adminRevamp #mapa-de-camas [class*="_bunk__"]{border-radius:16px;border-color:#ffffff10;background:linear-gradient(145deg,#1a2b3d,#142334);padding:10px}
+.adminRevamp #mapa-de-camas [class*="_bunkTitle__"]{border-color:#ffffff0e}
+.adminRevamp #mapa-de-camas [class*="_seat__"]{border-radius:12px;border-color:#ffffff18;min-height:62px;transition:transform .23s cubic-bezier(.22,.85,.28,1),box-shadow .23s,filter .23s}
+.adminRevamp #mapa-de-camas [class*="_seat__"]:active{transform:scale(.97)}
+.adminRevamp #mapa-de-camas [class*="_seatActive__"]{outline:1px solid #89e4d3;outline-offset:1px;box-shadow:0 0 20px #5eead43a}
+.adminRevamp #mapa-de-camas [class*="_stats__"]>div{border-radius:15px;border-color:#ffffff12}
+.adminRevamp #mapa-de-camas :is([class*="_primary__"],[class*="_action__"],[class*="_today__"]){border-radius:999px}
+@keyframes moriahSoftSlide{from{opacity:.6;transform:translateX(32px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:760px){.adminRevamp .calendarPremiumV7 .frontDeskDrawer{border-radius:23px 23px 0 0!important;animation:moriahNightReveal .22s ease-out both}.adminRevamp .calendarPremiumV7 .reservationMapEvent{padding-inline:6px}.adminRevamp .calendarPremiumV7 .reservationMapToolbar :is(button,input,select){min-height:44px}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .calendarPremiumV7 *,.adminRevamp #mapa-de-camas *{animation:none!important;transition:none!important}}
+
+
+/* MORIAH SOFT 8.3 — override legacy global admin !important reset. */
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage{padding:16px 22px 32px!important;max-width:none!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage.calendarFocusPage{padding:14px 20px 28px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage section.calendarPremiumV7{border-radius:24px!important;min-height:0!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage section#mapa-de-camas{border-radius:24px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapToolbar{position:relative!important;top:auto!important;z-index:2!important;overflow:visible}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapMetrics{background:transparent!important;border:0!important;box-shadow:none!important;gap:10px!important;overflow:visible}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapMetrics>div{border:1px solid #ffffff0d!important;border-radius:18px!important;background:linear-gradient(145deg,#192b3b,#142333)!important;padding:15px 17px!important;min-height:64px;box-shadow:0 6px 18px #0002!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapMetrics small{letter-spacing:.015em!important;text-transform:none!important;font-size:11px!important;max-width:150px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapMetrics strong{font-size:25px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 :is(.reservationMapToolbar,.calendarEnhancedToolbar,.calendarDirectCommandBar,.reservationMapRoom,.calendarQuickCommands,.reservationDetailHead) button{border-radius:999px!important;font-weight:650;min-height:34px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapToolbar :is(input:not([type=checkbox]):not([type=radio]),select){border-radius:13px!important;border:1px solid #34485b!important;min-height:38px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapToolbar :is(input,select):focus{border-color:#89e4d3!important;box-shadow:0 0 0 3px #89e4d31c!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapEvent{border-radius:999px!important;border:0!important;min-height:0!important;margin:4px 3px!important;padding:5px 10px!important;box-shadow:0 3px 9px #0003,inset 0 0 0 1px #ffffff12!important;font-weight:650;line-height:1.2;transition:filter .2s var(--soft-ease),box-shadow .2s var(--soft-ease)!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapEvent[aria-expanded=true]{box-shadow:0 0 0 2px #89e4d3,0 0 16px #89e4d333!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapEvent small:last-child{font-size:8px!important;letter-spacing:0!important;opacity:.8}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapCellButton{border-radius:0!important;min-height:0!important;transform:none!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapScroll{border-radius:18px!important;max-height:min(72vh,780px)!important;min-height:220px;overflow:auto}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .hostelTimeline{border-radius:0!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .hostelTimelineCell{border-radius:7px!important;min-height:29px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .hostelQuickPicker{border-radius:16px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .hostelQuickGrid>button{border-radius:13px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .frontDeskDrawer :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border-radius:12px!important;border-color:#34485b!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage #mapa-de-camas [class*="_seat__"]{border-radius:14px!important;border:1px solid #ffffff16!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage #mapa-de-camas :is([class*="_dateControl__"] button,[class*="_today__"]){border-radius:999px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage #mapa-de-camas :is(input,select){border-radius:13px!important;border-color:#34485b!important}
+@media(max-width:760px){.adminApp.adminRevamp .adminWorkspace main.reservationMapPage,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage.calendarFocusPage{padding:8px 8px 82px!important}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapToolbar :is(button,input,select){min-height:44px!important}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapEvent{padding-inline:6px!important}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapMetrics>div{padding:10px!important}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationMapScroll{max-height:60vh!important}}
+@media(prefers-reduced-motion:reduce){.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 *{transition:none!important;animation:none!important}}
+
+
+/* MORIAH SOFT 8.4 — direct booking concierge drawer */
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationDraft.frontDeskDrawer{--draft-muted:#aabed0;--draft-line:#ffffff13;--draft-accent:#89e4d3;width:min(540px,100vw);padding:24px 26px 28px;background:linear-gradient(155deg,#182b3b 0,#111e2c 37%,#101b29 100%)!important;border:1px solid #425d6c!important;border-radius:26px 0 0 26px!important;box-shadow:-26px 0 80px #0009}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .reservationDetailHead{top:-24px;margin:0 0 19px;padding:24px 0 18px;background:#182939!important;box-shadow:0 9px 18px #111e2c22;border-color:#ffffff12;align-items:flex-start}
+.adminRevamp .reservationDraft .reservationDetailHead>div{min-width:0}
+.adminRevamp .reservationDraft .reservationDetailHead>div>small{display:inline-flex;align-items:center;gap:6px;border-radius:999px;background:#245047;color:#a8f4e4;padding:6px 10px;font-size:10px;letter-spacing:.08em}
+.adminRevamp .reservationDraft .reservationDetailHead>div>small:before{content:"";width:6px;height:6px;border-radius:50%;background:#89e4d3;box-shadow:0 0 9px #89e4d366}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .reservationDetailHead h2{font-size:29px;font-weight:740;letter-spacing:-.045em;margin:10px 0 5px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .reservationDetailHead p{color:#b3cbd9;font-size:13px;line-height:1.5}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .reservationDetailHead button{border:1px solid #ffffff17!important;background:#233648!important;color:#d9eaf5!important;border-radius:999px!important;padding:8px 13px;min-height:35px;font-size:12px;transition:background .2s,transform .2s}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 12px;align-items:start}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>label{gap:7px;font-size:12px;font-weight:650;letter-spacing:.015em;color:#c3d5e3;min-width:0}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>label:first-child,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>.span2,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>label:has(input[name="email"]){grid-column:1/-1}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid :is(input:not([type=hidden]):not([type=checkbox]):not([type=radio]),select,textarea){width:100%;min-height:48px!important;padding:12px 14px!important;border-radius:15px!important;border:1px solid #354a5c!important;background:#0f1b29!important;color:#e8f4ff!important;font-size:14px;font-weight:500;box-shadow:inset 0 2px 5px #0002;transition:border-color .2s,box-shadow .2s,background .2s}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid :is(input,select,textarea):focus{border-color:#89e4d3!important;box-shadow:0 0 0 3px #89e4d31c!important;background:#152639!important;outline:none}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>label:has(input[name="name"]){padding-top:13px;border-top:1px solid #ffffff12}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>label:has(input[name="name"]):before{content:"DADOS DO HÓSPEDE";font-size:10px;font-weight:750;letter-spacing:.12em;color:#89e4d3;margin-bottom:3px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>label:has(input[name="checkIn"]),.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>label:has(input[name="checkOut"]){padding:11px;background:#1a3040;border:1px solid #ffffff0f;border-radius:16px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>label:has(input[name="checkIn"]) input,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>label:has(input[name="checkOut"]) input{min-height:42px!important;padding:8px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .hostelQuickPicker{border:1px solid #385365!important;background:#172a3a!important;border-radius:18px!important;padding:15px}
+.adminRevamp .reservationDraft .hostelQuickPicker>strong{font-size:15px;color:#b3f5e8;letter-spacing:-.01em}
+.adminRevamp .reservationDraft .hostelQuickPicker p{font-size:12px;line-height:1.5;color:#b1c5d4}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .hostelQuickGrid>button{border-radius:14px!important;min-height:56px!important;font-size:12px;line-height:1.3;padding:8px 5px;box-shadow:0 3px 8px #0002}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .hostelQuickPicker>button{border-radius:999px!important;background:#213848!important;color:#d5e6f2!important;border:1px solid #466174!important;font-size:11px;padding:9px 12px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>button:last-child{border-radius:999px!important;min-height:54px!important;background:linear-gradient(120deg,#a2f0df,#65d4c3)!important;color:#0c3833!important;font-size:14px;font-weight:780;box-shadow:0 8px 24px #51cdbb26;margin-top:5px;transition:filter .2s,transform .2s,box-shadow .2s}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>button:last-child:hover:not(:disabled){filter:brightness(1.06);transform:translateY(-2px);box-shadow:0 10px 27px #51cdbb3b}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>button:last-child:disabled{opacity:.5;cursor:not-allowed}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid>button:last-child:active:not(:disabled){transform:scale(.985)}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminPageNote[role=alert]{background:#402835!important;color:#ffd8e1!important;border:1px solid #a25a70!important;border-radius:13px;padding:13px}
+@media(max-width:760px){.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPremiumV7 .reservationDraft.frontDeskDrawer{width:100%;padding:16px 16px 24px;border-radius:24px 24px 0 0!important;max-height:calc(100dvh - 72px)}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .reservationDetailHead{top:-16px;padding-top:16px}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid{gap:12px 9px}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .reservationDetailHead h2{font-size:24px}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid :is(input:not([type=hidden]),select,textarea){font-size:16px}}
+@media(max-width:360px){.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationDraft .adminFormGrid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .reservationDraft *{transition:none!important;animation:none!important}}
+
+
+/* MORIAH SOFT 8.5 — calendar pricing mode */
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateToggle{display:flex;align-items:center;gap:4px;padding:4px;background:#0e1926;border:1px solid #ffffff10;border-radius:999px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateToggle button{border:0!important;border-radius:999px!important;background:transparent;color:#c1d2e1;min-height:34px;padding:7px 15px;font-size:12px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateToggle button[aria-pressed=true]{background:#89e4d3;color:#123a36;box-shadow:0 4px 14px #5eead42b}
+.adminRevamp .calendarRateSurface{display:grid;gap:9px;min-width:0}
+.adminRevamp .calendarRateIntro{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:0 12px;padding:14px 16px;border-radius:15px;background:#172638;color:#e7eef6}
+.adminRevamp .calendarRateIntro p{font-size:12px;line-height:1.5;color:#a9bfd0;margin:4px 0 0;max-width:760px}
+.adminRevamp .calendarRateIntro>span{white-space:nowrap;font-size:11px;color:#89e4d3}
+.adminRevamp .calendarRateIntro i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#89e4d3;margin-right:5px}
+.adminRevamp .calendarRateRow{display:grid;min-width:100%;width:max-content;border-bottom:1px solid #ffffff0d;min-height:62px}
+.adminRevamp .calendarRateRow .reservationMapRoom{grid-row:1;display:flex;flex-direction:column;justify-content:center}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateCell{min-width:0;border:1px solid #ffffff09!important;border-radius:12px!important;background:#192939;color:#d7e6f1;margin:4px 2px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;transition:background .2s,box-shadow .2s,transform .2s}
+.adminRevamp .calendarRateCell b{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.adminRevamp .calendarRateCell small{font-size:8px;color:#a9bfd0;letter-spacing:.04em}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateCell.isManualRate{background:#1d4d43;color:#baf5e5;border-color:#89e4d33b!important}
+.adminRevamp .calendarRateCell.isManualRate small{color:#89e4d3}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateCell:hover{background:#27564b;box-shadow:0 0 0 1px #89e4d3;transform:translateY(-1px)}
+.adminRevamp .calendarRateNotice,.adminRevamp .calendarRateFeedback{padding:12px 14px;border-radius:14px;background:#1a3441;color:#d3e6ef;font-size:12px;line-height:1.5}
+.adminRevamp .calendarRateFeedback{margin:0 12px}.adminRevamp .calendarRateFeedback.ok{background:#16443f;color:#bbf8e7}.adminRevamp .calendarRateFeedback.error{background:#472a38;color:#ffd5df}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateDrawer .calendarRateReset{border:1px solid #3f586c!important;background:#233648;color:#dceaf5;border-radius:999px!important}
+@media(max-width:760px){.adminRevamp .calendarRateIntro{align-items:flex-start;flex-direction:column}.adminRevamp .calendarRateCell b{font-size:11px}}
+
+
+/* MORIAH SOFT 8.6 — live quote summary */
+.adminRevamp .reservationDraft .calendarDraftQuote{padding:18px;border:1px solid #89e4d32b;border-radius:20px;background:radial-gradient(ellipse at top right,#24604f55,transparent 60%),#142c36;color:#e6f6f4;display:grid;gap:10px;min-width:0}
+.adminRevamp .calendarDraftQuoteHead,.adminRevamp .calendarDraftQuoteMeta{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.adminRevamp .calendarDraftQuoteHead>span{font-size:10px;letter-spacing:.11em;color:#89e4d3;font-weight:750}
+.adminRevamp .calendarDraftQuoteHead small{font-size:10px;background:#ffffff0b;border-radius:999px;padding:5px 8px}
+.adminRevamp .calendarDraftQuoteTotal{display:grid;gap:3px}
+.adminRevamp .calendarDraftQuoteTotal strong{font-size:34px;color:#a8f4df;letter-spacing:-.045em;font-variant-numeric:tabular-nums;line-height:1.15}
+.adminRevamp .calendarDraftQuoteTotal span,.adminRevamp .calendarDraftQuote>small{color:#a4bdc9;font-size:11px}
+.adminRevamp .calendarDraftQuoteMeta{padding-top:9px;border-top:1px solid #ffffff12;font-size:11px;color:#c8e1e2}
+.adminRevamp .calendarDraftQuote p{font-size:12px;line-height:1.5;margin:0}
+.adminRevamp .calendarDraftQuote .calendarDraftQuoteWarn{color:#ffe0a8}
+
+
+/* MORIAH SOFT 8.7 — quick rate editor, no modal */
+.adminRevamp .calendarRateMode :is(.reservationMapMetrics,.reservationLegend,.mobileAgendaSwitch,.calendarAvailableToggle,.reservationMapSearch){display:none!important}
+.adminRevamp .calendarRateQuickSurface .calendarRateScroll{min-height:200px}
+.adminRevamp .calendarRateQuickEditor{margin:0 12px;padding:16px;border:1px solid #89e4d34a;border-radius:21px;background:linear-gradient(125deg,#203a44,#152536 75%);display:grid;gap:12px;box-shadow:0 8px 24px #0003;animation:moriahNightReveal .2s ease-out}
+.adminRevamp .calendarRateQuickTop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.adminRevamp .calendarRateQuickTop>div{display:grid;gap:4px}
+.adminRevamp .calendarRateQuickTop small{font-size:10px;letter-spacing:.1em;color:#89e4d3;font-weight:750}
+.adminRevamp .calendarRateQuickTop strong{font-size:20px;letter-spacing:-.025em;color:#e7f5f6}
+.adminRevamp .calendarRateQuickTop span{font-size:12px;color:#b3cad5}
+.adminRevamp .calendarRateQuickControls{display:grid;grid-template-columns:minmax(120px,1fr) minmax(180px,1.8fr) minmax(130px,1fr) auto;gap:10px;align-items:end}
+.adminRevamp .calendarRateQuickControls label,.adminRevamp .calendarRatePeriods{display:grid;gap:7px;min-width:0;color:#c5d8e3;font-size:11px;font-weight:650}
+.adminRevamp .calendarRatePeriods>div{display:flex;flex-wrap:wrap;gap:4px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateQuickEditor button{border-radius:999px!important;border:1px solid #ffffff15!important;background:#233b4b;color:#d8e9f2;padding:8px 12px;min-height:36px;font-size:11px;transition:background .18s,transform .18s}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateQuickEditor button[aria-pressed=true],.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateQuickEditor .calendarRateSave{background:#89e4d3;color:#123a36;border-color:transparent!important;font-weight:750}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateQuickEditor .calendarRateSave{min-height:46px;padding:12px 18px;font-size:13px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateQuickEditor button:disabled{opacity:.55;cursor:not-allowed}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateQuickEditor input:not([type=checkbox]){min-width:0;width:100%;min-height:44px;padding:9px 11px!important;border:1px solid #426274!important;border-radius:13px!important;background:#0e1e2b!important;color:#e6f5f7!important;font-size:14px}
+.adminRevamp .calendarRateAmount>span{display:flex;align-items:center;gap:6px;min-width:0}.adminRevamp .calendarRateAmount>span>b{color:#89e4d3}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateAmount input{font-size:22px!important;font-weight:750}
+.adminRevamp .calendarRateQuickFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:11px;color:#a5bdca;line-height:1.5}
+.adminRevamp .calendarRateUnusual{display:flex;align-items:center;gap:7px;font-size:12px;color:#ffe0a8}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateCell.isRateSelected{background:#275e54!important;color:#e2fff8!important;border:1px solid #89e4d3!important;box-shadow:0 0 0 1px #89e4d345}
+.adminRevamp .calendarRateDisclaimer{font-size:11px;color:#a4bacb;margin:0 14px 8px}
+@media(max-width:1000px){.adminRevamp .calendarRateQuickControls{grid-template-columns:1fr 1fr}.adminRevamp .calendarRateQuickEditor{margin:0 8px}.adminRevamp .calendarRateQuickFoot{align-items:flex-start;flex-direction:column}}
+@media(max-width:480px){.adminRevamp .calendarRateQuickControls{grid-template-columns:1fr}.adminRevamp .calendarRateQuickEditor{padding:12px}.adminRevamp .calendarRateQuickEditor .calendarRateSave{width:100%}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .calendarRateQuickEditor{animation:none!important}}
+
+
+/* MORIAH SOFT 8.8 — reception express and operational capacity */
+.adminRevamp .calendarOpsCenter{display:grid;gap:10px;padding:14px 16px;margin:0 12px 10px;border-radius:22px;background:linear-gradient(125deg,#172d39,#142332 75%);border:1px solid #82b7c323}
+.adminRevamp .calendarOpsHeading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.adminRevamp .calendarOpsHeading>div:first-child{display:grid;gap:3px}.adminRevamp .calendarOpsHeading>div:first-child span{font-size:10px;letter-spacing:.12em;font-weight:750;color:#89e4d3}.adminRevamp .calendarOpsHeading strong{font-size:17px;letter-spacing:-.03em;color:#e2eff7}
+.adminRevamp .calendarOpsDate{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarOpsCenter button,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarOpsToast button{border:1px solid #ffffff14!important;border-radius:999px!important;background:#233b4a;color:#dfedf4;min-height:32px;padding:6px 11px;font-size:11px;transition:background .18s,transform .18s,border-color .18s}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarOpsDate input{border-radius:12px!important;background:#142534!important;border:1px solid #355363!important;color:#e1eef3!important;min-height:34px;font-size:12px}
+.adminRevamp .calendarOpsCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarOpsCenter .calendarOpsCard{display:grid;text-align:left;justify-items:start;align-content:center;gap:4px;min-width:0;padding:11px 12px;border-radius:16px!important;background:#203545;border:1px solid #ffffff0d!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarOpsCard:hover,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarOpsCard[aria-pressed=true]{background:#284a51;border-color:#89e4d388!important;transform:translateY(-1px)}
+.adminRevamp .calendarOpsCard span{font-size:11px;color:#c8dce7;line-height:1.3}.adminRevamp .calendarOpsCard strong{font-size:27px;line-height:1.1;color:#e5f5f8;font-variant-numeric:tabular-nums;letter-spacing:-.045em}.adminRevamp .calendarOpsCard small{color:#9ab7c6;font-size:10px}
+.adminRevamp .calendarOpsCard.ops-arrivals strong{color:#f3d18a}.adminRevamp .calendarOpsCard.ops-departures strong{color:#a8caff}.adminRevamp .calendarOpsCard.ops-inhouse strong,.adminRevamp .calendarOpsCard.ops-free strong{color:#9fe8d4}.adminRevamp .calendarOpsCard.ops-beds strong{color:#f5b9cb}
+.adminRevamp .calendarOpsCapacity{display:grid;grid-template-columns:minmax(60px,1fr) auto;align-items:center;gap:10px}.adminRevamp .calendarOpsCapacity>div{height:5px;border-radius:99px;background:#ffffff10;overflow:hidden}.adminRevamp .calendarOpsCapacity i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#57b9a7,#a6eed9);transition:width .25s}.adminRevamp .calendarOpsCapacity small{font-size:10px;color:#a7bcc9}
+.adminRevamp .calendarOpsList{display:grid;gap:6px;max-height:310px;overflow:auto;animation:moriahNightReveal .2s ease-out}.adminRevamp .calendarOpsListHead,.adminRevamp .calendarOpsLine,.adminRevamp .calendarOpsEvent{display:flex;justify-content:space-between;align-items:center;gap:10px}.adminRevamp .calendarOpsListHead strong{font-size:13px;color:#e0f0f5}.adminRevamp .calendarOpsLine,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarOpsCenter .calendarOpsEvent{background:#142936;border-radius:12px!important;padding:9px 12px;text-align:left}.adminRevamp .calendarOpsLine>div,.adminRevamp .calendarOpsEvent>div{display:grid;gap:3px;min-width:0}.adminRevamp .calendarOpsLine strong,.adminRevamp .calendarOpsEvent strong{font-size:12px;color:#e5eff7;overflow-wrap:anywhere}.adminRevamp .calendarOpsLine small,.adminRevamp .calendarOpsEvent small,.adminRevamp .calendarOpsList>small,.adminRevamp .calendarOpsList p{font-size:11px;color:#a7bdcb}.adminRevamp .calendarOpsEvent>span{color:#89e4d3;white-space:nowrap}.adminRevamp .calendarOpsCenter button:disabled{opacity:.5;cursor:not-allowed}
+.adminRevamp .calendarOpsToast{margin:0 12px 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;background:#1e483d;color:#b9f5dc;padding:8px 13px;border-radius:14px;font-size:12px}
+@media(max-width:850px){.adminRevamp .calendarOpsCards{grid-template-columns:repeat(3,minmax(0,1fr))}.adminRevamp .calendarOpsCapacity{grid-template-columns:1fr}.adminRevamp .calendarOpsCenter{margin:0 6px 8px;padding:12px}}
+@media(max-width:460px){.adminRevamp .calendarOpsCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .calendarOpsCenter *{animation:none!important;transition:none!important}}
+
+
+/* MORIAH SOFT 8.9 — occupancy heatmap */
+.adminRevamp .calendarHeatMode :is(.reservationMapMetrics,.reservationLegend,.mobileAgendaSwitch,.calendarAvailableToggle,.reservationMapSearch,.calendarDensitySwitch,.mobileCalendarQuickActions){display:none!important}
+.adminRevamp .calendarHeatSurface{display:grid;gap:12px;margin:0 12px 14px;padding:16px;border-radius:22px;background:linear-gradient(125deg,#172d39,#142332 75%);border:1px solid #82b7c323;min-width:0}
+.adminRevamp .calendarHeatIntro{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.adminRevamp .calendarHeatIntro>div:first-child{display:grid;gap:3px}.adminRevamp .calendarHeatIntro small,.adminRevamp .calendarHeatDetailHead small{font-size:10px;letter-spacing:.1em;font-weight:750;color:#89e4d3}.adminRevamp .calendarHeatIntro h2{margin:0;font-size:23px;color:#e2eff7;letter-spacing:-.035em}.adminRevamp .calendarHeatIntro p{margin:0;color:#aac3cf;font-size:12px}
+.adminRevamp .calendarHeatFilters,.adminRevamp .calendarHeatActions{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHeatSurface button{border-radius:999px!important;border:1px solid #ffffff14!important;background:#233b4b;color:#d8e9f2;padding:7px 11px;min-height:32px;font-size:11px;transition:background .18s,transform .18s,box-shadow .18s}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHeatFilters button[aria-pressed=true],.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHeatSurface .calendarHeatBook{background:#89e4d3;color:#123a36;font-weight:750}
+.adminRevamp .calendarHeatStats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}.adminRevamp .calendarHeatStats>div{background:#203545;border-radius:16px;padding:11px 12px;display:grid;gap:4px;min-width:0}.adminRevamp .calendarHeatStats small{font-size:11px;color:#c8dce7}.adminRevamp .calendarHeatStats strong{font-size:26px;color:#e5f5f8;letter-spacing:-.045em;line-height:1.1;font-variant-numeric:tabular-nums}.adminRevamp .calendarHeatStats span{font-size:10px;color:#a5bdcb}.adminRevamp .calendarHeatStats>div:nth-child(3) strong,.adminRevamp .calendarHeatStats>div:last-child strong{color:#9fe8d4}
+.adminRevamp .calendarHeatLegend{display:flex;gap:5px;flex-wrap:wrap}.adminRevamp .calendarHeatLegend span{font-size:10px;padding:4px 9px;border-radius:999px}
+.adminRevamp .calendarHeatSurface .heatFree{--heat-bg:#1c453c;--heat-ink:#a7efcf}.adminRevamp .calendarHeatSurface .heatLow{--heat-bg:#285851;--heat-ink:#c0f0d6}.adminRevamp .calendarHeatSurface .heatMedium{--heat-bg:#63532d;--heat-ink:#ffe5a0}.adminRevamp .calendarHeatSurface .heatHigh{--heat-bg:#714632;--heat-ink:#ffcfab}.adminRevamp .calendarHeatSurface .heatFull{--heat-bg:#633846;--heat-ink:#ffc4d1}.adminRevamp .calendarHeatSurface .heatBlocked{--heat-bg:#44405d;--heat-ink:#d5c7f7}.adminRevamp .calendarHeatSurface .heatUnknown{--heat-bg:#233746;--heat-ink:#9fb4c2}
+.adminRevamp .calendarHeatLegend span,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHeatSurface .calendarHeatCell{background:var(--heat-bg)!important;color:var(--heat-ink)!important}
+.adminRevamp .calendarHeatScroll{max-height:55vh;min-height:100px;border-radius:16px}.adminRevamp .calendarHeatRow{display:grid;min-width:max-content;gap:3px;padding:3px 0}.adminRevamp .calendarHeatRow .reservationMapRoom{display:grid;align-content:center;gap:3px;min-height:54px;padding:8px 10px}.adminRevamp .calendarHeatRow .reservationMapRoom strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.adminRevamp .calendarHeatRow .reservationMapRoom span{font-size:10px;color:#a7bdcb}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHeatSurface .calendarHeatCell{display:grid;justify-items:center;align-content:center;gap:2px;min-width:0;min-height:54px;padding:5px 3px;border-radius:12px!important;font-variant-numeric:tabular-nums}.adminRevamp .calendarHeatCell strong{font-size:15px;line-height:1.2}.adminRevamp .calendarHeatCell small{font-size:9px;white-space:nowrap;opacity:.85}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHeatSurface .calendarHeatCell:hover,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHeatSurface .calendarHeatCell[aria-pressed=true]{border-color:#e0fff0!important;box-shadow:inset 0 0 0 1px #e0fff0;transform:translateY(-1px)}
+.adminRevamp .calendarHeatDetail{display:grid;gap:7px;background:#142936;border-radius:16px;padding:12px}.adminRevamp .calendarHeatDetailHead,.adminRevamp .calendarHeatDetailRow{display:flex;justify-content:space-between;align-items:center;gap:10px}.adminRevamp .calendarHeatDetailHead>div,.adminRevamp .calendarHeatDetailRow>div:first-child{display:grid;gap:4px}.adminRevamp .calendarHeatDetailHead strong{font-size:15px;color:#e4f1f7}.adminRevamp .calendarHeatDetailRow{border-top:1px solid #ffffff10;padding:8px 0}.adminRevamp .calendarHeatDetailRow strong{font-size:12px;color:#e5eff7}.adminRevamp .calendarHeatDetailRow small{font-size:11px;color:#a7bdcb}.adminRevamp .calendarHeatCapacity{display:flex;gap:1px;height:4px;border-radius:999px;background:#295448;overflow:hidden}.adminRevamp .calendarHeatCapacity i:first-child{background:#d5a46d}.adminRevamp .calendarHeatCapacity i:last-child{background:#9386c9}
+@media(max-width:850px){.adminRevamp .calendarHeatStats{grid-template-columns:repeat(3,minmax(0,1fr))}.adminRevamp .calendarHeatSurface{padding:10px;margin:0 6px 10px}.adminRevamp .calendarHeatDetailRow{align-items:flex-start;flex-direction:column}}
+@media(max-width:460px){.adminRevamp .calendarHeatStats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .calendarHeatSurface *{transition:none!important;animation:none!important}}
+
+
+/* MORIAH SOFT 9.0 — revenue opportunity radar */
+.adminRevamp .calendarRadarMode :is(.reservationMapMetrics,.reservationLegend,.mobileAgendaSwitch,.calendarAvailableToggle,.reservationMapSearch,.calendarDensitySwitch,.mobileCalendarQuickActions){display:none!important}
+.adminRevamp .calendarRadarSurface{display:grid;gap:12px;margin:0 12px 14px;padding:16px;border:1px solid #82b7c323;border-radius:23px;background:linear-gradient(125deg,#172f3b,#142332 75%);min-width:0}
+.adminRevamp .calendarRadarHeader{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.adminRevamp .calendarRadarHeader>div{display:grid;gap:4px}.adminRevamp .calendarRadarHeader small,.adminRevamp .calendarRadarIdentity small{font-size:10px;letter-spacing:.1em;font-weight:750;color:#89e4d3}.adminRevamp .calendarRadarHeader h2{font-size:24px;letter-spacing:-.035em;color:#e7f2f7;margin:0}.adminRevamp .calendarRadarHeader p{font-size:12px;color:#aac3cf;margin:0}.adminRevamp .calendarRadarLive{padding:6px 10px;border-radius:999px;background:#89e4d312;color:#a5ead8;font-size:10px}
+.adminRevamp .calendarRadarStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.adminRevamp .calendarRadarStats>div{display:grid;gap:4px;background:#203545;border-radius:16px;padding:12px;min-width:0}.adminRevamp .calendarRadarStats small{font-size:11px;color:#c8dce7}.adminRevamp .calendarRadarStats strong{font-size:clamp(17px,2vw,27px);line-height:1.1;letter-spacing:-.04em;color:#a8eedb;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.adminRevamp .calendarRadarStats span{font-size:10px;color:#a5bdcb}
+.adminRevamp .calendarRadarFilters{display:flex;align-items:flex-end;flex-wrap:wrap;gap:10px}.adminRevamp .calendarRadarFilters>div{display:flex;gap:4px;flex-wrap:wrap}.adminRevamp .calendarRadarFilters label{display:grid;gap:4px;font-size:11px;color:#b7cbd7}.adminRevamp .calendarRadarFilters .calendarRadarCheck{display:flex;align-items:center;gap:6px;min-height:34px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRadarSurface button{border-radius:999px!important;background:#243d4b;color:#dceaf2;border:1px solid #ffffff14!important;min-height:34px;padding:7px 12px;font-size:11px;transition:background .18s,transform .18s}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRadarSurface button[aria-pressed=true],.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRadarSurface .calendarRadarBook{background:#89e4d3;color:#153c36;font-weight:750}.adminRevamp .calendarRadarSurface button:disabled{opacity:.5;cursor:not-allowed}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRadarFilters select{min-height:34px;border-radius:12px!important;border:1px solid #355363!important;background:#142534!important;color:#e1eef3!important;padding:6px 10px!important;font-size:12px}
+.adminRevamp .calendarRadarList{display:grid;gap:8px}.adminRevamp .calendarRadarItem{display:grid;grid-template-columns:minmax(130px,1fr) minmax(280px,2fr) auto;align-items:center;gap:12px;background:#172a38;border:1px solid #ffffff0c;border-radius:17px;padding:13px;min-width:0;animation:moriahNightReveal .2s ease-out}.adminRevamp .calendarRadarIdentity{display:grid;gap:4px;min-width:0}.adminRevamp .calendarRadarIdentity>div{display:grid;gap:3px}.adminRevamp .calendarRadarIdentity strong{font-size:16px;letter-spacing:-.02em;color:#e5f1f6;overflow-wrap:anywhere}.adminRevamp .calendarRadarIdentity>span{font-size:11px;color:#b4cbd7}.adminRevamp .calendarRadarIdentity .calendarRadarGap{color:#f7da9a;font-size:10px}
+.adminRevamp .calendarRadarNumbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.adminRevamp .calendarRadarNumbers>div{display:grid;gap:4px;min-width:0}.adminRevamp .calendarRadarNumbers small{font-size:10px;color:#a7bfcd}.adminRevamp .calendarRadarNumbers b{font-size:13px;color:#e3f0f5;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.adminRevamp .calendarRadarActions{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}.adminRevamp .calendarRadarEmpty{background:#1c3040;padding:20px;border-radius:15px;color:#cde2ed}.adminRevamp .calendarRadarEmpty p{font-size:12px;color:#a7bfcd;margin:5px 0 0}
+@media(max-width:1000px){.adminRevamp .calendarRadarItem{grid-template-columns:1fr 2fr}.adminRevamp .calendarRadarActions{grid-column:1/-1;justify-content:flex-start}}
+@media(max-width:650px){.adminRevamp .calendarRadarStats{grid-template-columns:repeat(2,minmax(0,1fr))}.adminRevamp .calendarRadarSurface{margin:0 6px 10px;padding:10px}.adminRevamp .calendarRadarItem{grid-template-columns:1fr}.adminRevamp .calendarRadarActions{grid-column:auto}.adminRevamp .calendarRadarNumbers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .calendarRadarSurface *{animation:none!important;transition:none!important}}
+
+
+/* MORIAH SOFT 9.1 — financial intelligence */
+.adminRevamp .calendarFinanceMode :is(.reservationMapMetrics,.reservationLegend,.mobileAgendaSwitch,.calendarAvailableToggle,.reservationMapSearch,.calendarDensitySwitch,.mobileCalendarQuickActions){display:none!important}
+.adminRevamp .calendarFinanceSurface{display:grid;gap:13px;margin:0 12px 14px;padding:16px;border:1px solid #82b7c323;border-radius:23px;background:linear-gradient(125deg,#172f3b,#142332 75%);min-width:0}
+.adminRevamp .calendarFinanceSurface .calendarRadarHeader>label{display:grid;gap:5px;font-size:11px;color:#b6cbd7}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarFinanceSurface :is(button,a){border-radius:999px!important;background:#243d4b;color:#dceaf2;border:1px solid #ffffff14!important;min-height:32px;padding:7px 11px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:background .18s,transform .18s}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarFinanceSurface button[aria-pressed=true]{background:#89e4d3;color:#153c36;font-weight:750}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarFinanceSurface :is(select,input){border-radius:12px!important;border:1px solid #355363!important;background:#142534!important;color:#e1eef3!important;padding:7px 10px!important;min-height:34px;font-size:12px}
+.adminRevamp .calendarFinanceTable{overflow:auto;max-height:58vh;border:1px solid #ffffff10;border-radius:15px;background:#142936}
+.adminRevamp .calendarFinanceTable table{border-collapse:separate;border-spacing:0;width:100%;min-width:820px;text-align:left;color:#e1edf5;font-size:12px;font-variant-numeric:tabular-nums}
+.adminRevamp .calendarFinanceTable thead th{position:sticky;top:0;z-index:2;padding:12px 10px;background:#263e4d;color:#b9d2df;font-weight:650;white-space:nowrap}
+.adminRevamp .calendarFinanceTable tbody td{padding:12px 10px;border-bottom:1px solid #ffffff0c;vertical-align:middle}
+.adminRevamp .calendarFinanceTable tbody tr:hover td{background:#1d3542}
+.adminRevamp .calendarFinanceTable td:first-child{min-width:155px}.adminRevamp .calendarFinanceTable td small{display:block;font-size:10px;color:#9eb8c7;margin-top:4px}
+.adminRevamp .calendarFinanceTable .financeReceived{color:#a8e8d4}.adminRevamp .calendarFinanceTable .financeDue{color:#f5d090;font-weight:750}.adminRevamp .calendarFinanceTable .financeToday{color:#f3ce89}
+.adminRevamp .calendarFinanceStatus{display:inline-flex;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap}.adminRevamp .financePaid{background:#234b40;color:#abefd4}.adminRevamp .financePending{background:#554528;color:#ffe1a0}.adminRevamp .financeReview{background:#57394b;color:#ffc4d7}
+.adminRevamp .calendarFinanceActions{display:flex;flex-wrap:wrap;gap:4px}.adminRevamp .calendarFinanceSnapshot{background:linear-gradient(125deg,#204049,#172a39);border:1px solid #89e4d32b;border-radius:18px;padding:14px;display:grid;gap:9px;color:#e1f0f3;margin:10px 0}.adminRevamp .calendarFinanceSnapshot>div:first-child{display:grid;gap:4px}.adminRevamp .calendarFinanceSnapshot small{font-size:10px;color:#a8c5d0}.adminRevamp .calendarFinanceSnapshot>div:first-child small{color:#89e4d3;letter-spacing:.09em}.adminRevamp .calendarFinanceSnapshotGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.adminRevamp .calendarFinanceSnapshotGrid>div{display:grid;gap:5px;background:#12263099;border-radius:12px;padding:9px;min-width:0}.adminRevamp .calendarFinanceSnapshotGrid b{font-size:14px;color:#b0eedb;overflow-wrap:anywhere}.adminRevamp .calendarFinanceSnapshot a{color:#9ce8d4;font-size:12px}.adminRevamp .calendarFinanceSnapshot p{font-size:11px;margin:0}
+@media(max-width:650px){.adminRevamp .calendarFinanceSurface{margin:0 6px 10px;padding:10px}.adminRevamp .calendarFinanceSnapshotGrid{grid-template-columns:1fr}}
+
+
+/* MORIAH SOFT 9.2 — bounded smart pricing recommendations */
+.adminRevamp .calendarSmartPricing{display:grid;gap:12px;padding:14px;background:linear-gradient(125deg,#203e47,#172c3b 80%);border:1px solid #89e4d32b;border-radius:18px;min-width:0}
+.adminRevamp .calendarSmartHeading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}.adminRevamp .calendarSmartHeading>div{display:grid;gap:4px}.adminRevamp .calendarSmartHeading small{font-size:10px;letter-spacing:.1em;color:#89e4d3;font-weight:750}.adminRevamp .calendarSmartHeading strong{font-size:18px;color:#e7f4f6;letter-spacing:-.025em}.adminRevamp .calendarSmartHeading p,.adminRevamp .calendarSmartEmpty{font-size:12px;color:#b6cbd7;margin:0}
+.adminRevamp .calendarSmartControls,.adminRevamp .calendarSmartLimits,.adminRevamp .calendarSmartControls>div{display:flex;align-items:flex-end;gap:7px;flex-wrap:wrap}.adminRevamp .calendarSmartControls{justify-content:space-between}.adminRevamp .calendarSmartLimits label{display:grid;gap:5px;font-size:11px;color:#b6cbd7}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarSmartLimits select{min-height:34px;border-radius:12px!important;border:1px solid #355363!important;background:#142534!important;color:#e1eef3!important;padding:6px 10px!important;font-size:12px}
+.adminRevamp .calendarSmartSummary{display:flex;gap:5px;flex-wrap:wrap}.adminRevamp .calendarSmartSummary span{background:#152a38;color:#b4cfda;border-radius:999px;padding:5px 9px;font-size:10px}
+.adminRevamp .calendarSmartList{display:grid;gap:6px}.adminRevamp .calendarSmartRow{display:grid;grid-template-columns:minmax(150px,2fr) minmax(90px,1fr) minmax(105px,1fr) auto;gap:10px;align-items:center;background:#142936;border:1px solid #ffffff0b;border-radius:13px;padding:10px;min-width:0}.adminRevamp .calendarSmartIdentity,.adminRevamp .calendarSmartPrice{display:grid;gap:4px;min-width:0}.adminRevamp .calendarSmartIdentity strong{color:#e4eff7;font-size:12px}.adminRevamp .calendarSmartIdentity small,.adminRevamp .calendarSmartPrice small{font-size:10px;color:#9eb8c7;line-height:1.45}.adminRevamp .calendarSmartPrice b{font-size:14px;color:#e1edf5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}.adminRevamp .calendarSmartPrice b span{font-size:10px;white-space:nowrap}.adminRevamp .calendarSmartPrice .smartUp{color:#f3d18a}.adminRevamp .calendarSmartPrice .smartDown{color:#9fe8d4}
+@media(max-width:850px){.adminRevamp .calendarSmartRow{grid-template-columns:1fr 1fr}.adminRevamp .calendarSmartIdentity{grid-column:1/-1}.adminRevamp .calendarSmartRow>button{grid-column:1/-1;justify-self:start}}
+
+
+/* MORIAH SOFT 9.3 — housekeeping intelligence */
+.adminRevamp .calendarHouseMode :is(.reservationMapMetrics,.reservationLegend,.mobileAgendaSwitch,.calendarAvailableToggle,.reservationMapSearch,.calendarDensitySwitch,.mobileCalendarQuickActions){display:none!important}
+.adminRevamp .calendarHouseSurface{display:grid;gap:12px;margin:0 12px 14px;padding:16px;border:1px solid #82b7c323;border-radius:23px;background:linear-gradient(125deg,#172f3b,#142332 75%);min-width:0}
+.adminRevamp .calendarHouseSurface .calendarRadarHeader>label{display:grid;gap:5px;font-size:11px;color:#b6cbd7}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHouseSurface input{border-radius:12px!important;border:1px solid #355363!important;background:#142534!important;color:#e1eef3!important;padding:7px 10px!important;min-height:34px;font-size:12px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHouseSurface :is(button,a){border-radius:999px!important;background:#243d4b;color:#dceaf2;border:1px solid #ffffff14!important;min-height:34px;padding:7px 12px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:background .18s}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHouseSurface button[aria-pressed=true],.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarHouseSurface .calendarHouseComplete{background:#89e4d3;color:#153c36;font-weight:750}
+.adminRevamp .calendarHouseSurface button:disabled{opacity:.5;cursor:not-allowed}
+.adminRevamp .calendarHouseRooms{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:7px}.adminRevamp .calendarHouseRooms>div{display:grid;gap:6px;justify-items:start;background:#1d3241;border-radius:15px;padding:12px;min-width:0}.adminRevamp .calendarHouseRooms strong{font-size:13px;color:#e3f0f5}.adminRevamp .calendarHouseRooms small{font-size:10px;color:#a6c0ce}
+.adminRevamp .calendarHousePill{display:inline-flex;border-radius:999px;padding:5px 9px;font-size:10px;font-weight:700;white-space:nowrap;align-self:center}.adminRevamp .housePending{background:#554528;color:#ffe1a0}.adminRevamp .houseProgress{background:#254867;color:#b3dcff}.adminRevamp .houseDone{background:#234b40;color:#abefd4}.adminRevamp .houseUnknown{background:#344653;color:#c1d0db}
+.adminRevamp .calendarHouseList{display:grid;gap:7px}.adminRevamp .calendarHouseItem{display:grid;grid-template-columns:minmax(160px,1fr) auto auto;gap:12px;align-items:center;border:1px solid #ffffff0c;border-radius:15px;padding:12px;background:#142936}.adminRevamp .calendarHouseIdentity{display:grid;gap:4px;min-width:0}.adminRevamp .calendarHouseIdentity strong{font-size:14px;color:#e4eff6}.adminRevamp .calendarHouseIdentity small,.adminRevamp .calendarHouseIdentity p{font-size:11px;color:#a8c0ce;line-height:1.45;margin:0;overflow-wrap:anywhere}.adminRevamp .calendarHousePriority{color:#f5d090;font-size:11px}.adminRevamp .calendarHouseActions{display:flex;flex-wrap:wrap;align-items:center;gap:5px}.adminRevamp .calendarHouseActions small{font-size:10px;color:#a8c0ce}
+@media(max-width:700px){.adminRevamp .calendarHouseSurface{margin:0 6px 10px;padding:10px}.adminRevamp .calendarHouseItem{grid-template-columns:1fr auto}.adminRevamp .calendarHouseActions{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .calendarHouseSurface *{transition:none!important}}
+
+
+/* MORIAH SOFT 9.4 — conflict intelligence */
+.adminRevamp .calendarConflictMode :is(.reservationMapMetrics,.reservationLegend,.mobileAgendaSwitch,.calendarAvailableToggle,.reservationMapSearch,.calendarDensitySwitch,.mobileCalendarQuickActions){display:none!important}
+.adminRevamp .calendarConflictSurface{display:grid;gap:12px;margin:0 12px 14px;padding:16px;border:1px solid #82b7c323;border-radius:23px;background:linear-gradient(125deg,#172f3b,#142332 75%);min-width:0}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarConflictSurface :is(button,a){border-radius:999px!important;background:#243d4b;color:#dceaf2;border:1px solid #ffffff14!important;min-height:34px;padding:7px 12px;font-size:11px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;transition:background .18s}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarConflictSurface button[aria-pressed=true]{background:#89e4d3;color:#153c36;font-weight:750}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarConflictSurface select{border-radius:12px!important;border:1px solid #355363!important;background:#142534!important;color:#e1eef3!important;padding:7px 10px!important;min-height:34px;font-size:12px}
+.adminRevamp .calendarConflictSurface button:disabled{opacity:.5;cursor:not-allowed}
+.adminRevamp .calendarRadarStats .conflictCriticalCount{color:#f5b9cb}
+.adminRevamp .calendarConflictList{display:grid;gap:8px}.adminRevamp .calendarConflictItem{display:grid;grid-template-columns:minmax(160px,1fr) minmax(110px,auto);gap:12px;align-items:center;border:1px solid #ffffff0d;border-left:3px solid #d8b46e;border-radius:15px;background:#182c3a;padding:13px}.adminRevamp .calendarConflictItem.conflictCritical{border-left-color:#ee99b2}.adminRevamp .calendarConflictIdentity{display:grid;gap:4px;min-width:0}.adminRevamp .calendarConflictIdentity>span{font-size:10px;letter-spacing:.06em;color:#f3d18a;font-weight:750}.adminRevamp .conflictCritical .calendarConflictIdentity>span{color:#f5b9cb}.adminRevamp .calendarConflictIdentity strong{color:#e4eff6;font-size:14px;overflow-wrap:anywhere}.adminRevamp .calendarConflictIdentity small,.adminRevamp .calendarConflictIdentity p{font-size:11px;color:#a8c0ce;line-height:1.45;margin:0;overflow-wrap:anywhere}.adminRevamp .calendarConflictActions{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end;max-width:360px}
+@media(max-width:700px){.adminRevamp .calendarConflictSurface{margin:0 6px 10px;padding:10px}.adminRevamp .calendarConflictItem{grid-template-columns:1fr}.adminRevamp .calendarConflictActions{justify-content:flex-start}}
+@media(prefers-reduced-motion:reduce){.adminRevamp .calendarConflictSurface *{transition:none!important}}
+
+
+/* Calendar requests are visible but never consume confirmed inventory. */
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .reservationMapEvent.isPendingRequest,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaEvent.isPendingRequest{background:#4b3c24!important;color:#ffe2a6!important;border:1px dashed #e4bd69!important}
+.adminRevamp .reservationLegend i.isPendingRequest{background:#d9af55;border:1px dashed #fce4ac}.adminRevamp .calendarRequestToggle{display:inline-flex;gap:6px;align-items:center;color:#e7c57d;font-size:11px}.adminRevamp .calendarPaymentChip{color:#baf1dc!important;font-weight:700}
+.adminRevamp .calendarPaymentEntry{display:grid;gap:10px;padding:14px;border:1px solid #89e4d333;border-radius:16px;background:#173440;margin:10px 0}.adminRevamp .calendarPaymentEntry>div:first-child{display:grid;gap:4px}.adminRevamp .calendarPaymentEntry strong{font-size:15px;color:#e0f1f4}.adminRevamp .calendarPaymentEntry small{font-size:11px;color:#b3cbd6}.adminRevamp .calendarPaymentEntry label{display:grid;gap:5px;color:#cbdfe6;font-size:12px}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPaymentEntry :is(input,select){border-radius:12px!important;background:#142b37!important;color:#e1eef3!important;border:1px solid #456674!important;padding:9px!important;width:100%}.adminRevamp .calendarPaymentPreview{display:grid;gap:4px;padding:10px;background:#203e47;border-radius:12px}.adminRevamp .calendarPaymentPreview b{font-size:20px;color:#9fe8d4}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarPaymentEntry button{border-radius:999px!important;background:#89e4d3!important;color:#153c36!important;font-weight:750;padding:10px!important}.adminRevamp .calendarPaymentEntry button:disabled{opacity:.45;cursor:not-allowed}
+
+
+/* Mobile calendar: daily navigation, compact grouped agenda and touch targets */
+@media(max-width:760px){
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgenda{gap:12px;padding:0 8px 16px;min-width:0}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaRoom{background:#142a38!important;border:1px solid #375260!important;border-radius:18px!important;padding:12px!important;gap:8px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaRoomHead{color:#edf5fa!important;align-items:center}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaRoomHead small,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaHint{color:#adc4d2!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaDayStrip,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaFilters,.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .calendarRateToggle{display:flex!important;flex-wrap:nowrap!important;overflow-x:auto;max-width:100%;gap:6px;scrollbar-width:thin;padding:3px 0 6px;min-width:0}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaDayStrip button{display:grid;gap:2px;justify-items:center;flex:0 0 54px;min-height:62px;background:#1b3442!important;border:1px solid #375260!important;border-radius:14px!important;color:#d9ebf2!important;padding:6px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaDayStrip button small{font-size:10px}.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaDayStrip button strong{font-size:18px}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage :is(.mobileAgendaDayStrip,.mobileAgendaFilters) button[aria-pressed=true]{background:#89e4d3!important;color:#153c36!important;border-color:#89e4d3!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage :is(.mobileAgendaFilters,.calendarRateToggle) button{flex:0 0 auto;min-height:42px;border-radius:999px!important;padding:8px 12px!important;white-space:nowrap}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaEvent{min-height:54px!important;border-radius:12px!important;text-align:left!important;background:#203d48;color:#e3f0f5;overflow-wrap:anywhere}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaEvent small{color:inherit!important;opacity:.85}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage :is(.mobileAgendaExpand,.mobileAgendaNew,.mobileAgendaSwitch button,.mobileAgendaDate button,.mobileAgendaDate input){min-height:44px;border-radius:12px!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .mobileAgendaExpand{color:#bce8e2;background:#243c49;border:1px solid #456674!important}
+.adminApp.adminRevamp .adminWorkspace main.reservationMapPage .frontDeskDrawer{width:100%!important;max-width:100vw!important;max-height:100dvh!important;overflow-y:auto!important;overscroll-behavior:contain;padding-bottom:calc(18px + env(safe-area-inset-bottom))!important}
+}
+
+.adminRevamp .calendarRequestInbox{display:grid;gap:10px;padding:14px;margin:8px 0;border:1px solid #b58b465e;background:#24303a;border-radius:16px;color:#e5edf2;min-width:0}.adminRevamp .calendarRequestInboxHead{display:flex;justify-content:space-between;align-items:center;gap:12px}.adminRevamp .calendarRequestInboxHead>div{display:grid;gap:4px}.adminRevamp .calendarRequestInboxHead strong{font-size:18px;color:#ffe0a0}.adminRevamp .calendarRequestInbox :is(small,p){color:#c0cdd7;font-size:12px}.adminRevamp .calendarRequestInboxHead small{color:#e2bd79;font-weight:700;letter-spacing:.05em}.adminRevamp .calendarRequestInboxTools{display:flex;gap:8px;flex-wrap:wrap}.adminRevamp .calendarRequestInbox button{border:1px solid #59717d;border-radius:10px;padding:9px;background:#203b49;color:#e4edf2;cursor:pointer;min-height:40px}.adminRevamp .calendarRequestInboxRows{display:grid;gap:5px;max-height:350px;overflow:auto}.adminRevamp .calendarRequestInboxRows button{display:flex;gap:12px;align-items:center;justify-content:space-between;text-align:left;border-left:3px solid #e2bd79;min-width:0}.adminRevamp .calendarRequestInboxRows button>span{display:grid;gap:3px;overflow-wrap:anywhere}.adminRevamp .calendarRequestInboxRows button>span:last-child{text-align:right;color:#ffe0a0;font-size:11px}.adminRevamp .calendarRequestInboxRows button small{display:block}@media(max-width:760px){.adminRevamp .calendarRequestInbox{padding:10px}.adminRevamp .calendarRequestInboxRows button{min-height:54px}.adminRevamp .calendarRequestInboxTools button{flex:1 1 auto}}
