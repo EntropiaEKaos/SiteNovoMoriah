@@ -23,7 +23,11 @@ export async function importBookingCsv(rows:BookingCsvRow[]){
     const start=new Date(r.arrival+"T00:00:00Z"),end=new Date(r.departure+"T00:00:00Z");
     const from=new Date(start.getTime()-86400000),to=new Date(start.getTime()+172800000);
     const possible=await tx.bookingLead.findMany({where:{checkIn:{gte:from,lt:to}},include:{accommodation:{select:{sharedRoom:true}}}});
-    const matches=possible.filter(b=>normalizeHotelier(b.name)===normalizeHotelier(r.name)&&b.checkIn?.toISOString().slice(0,10)===r.arrival&&b.checkOut?.toISOString().slice(0,10)===r.departure);
+    const sameGuest=possible.filter(b=>normalizeHotelier(b.name)===normalizeHotelier(r.name)&&b.checkIn?.toISOString().slice(0,10)===r.arrival&&b.checkOut?.toISOString().slice(0,10)===r.departure);
+    // A different external reference is a different reservation, even for the same guest and dates.
+    const linked=await tx.bookingAuditLog.findMany({where:{bookingId:{in:sameGuest.map(b=>b.id)},action:"BOOKING_FILE_IMPORT"},select:{bookingId:true}});
+    const linkedIds=new Set(linked.map(x=>x.bookingId));
+    const matches=sameGuest.filter(b=>!linkedIds.has(b.id)&&b.source!=="BOOKING_FILE");
     const compatible=matches.filter(b=>!["CANCELLED","NO_SHOW","CHECKED_OUT"].includes(b.status)&&(hostel?b.accommodation?.sharedRoom:singleSuite?b.accommodationId&&!b.accommodation?.sharedRoom:false));
     const match=matches.length===1&&(!active||compatible.length===1)?matches[0]:null;
     if(!match&&matches.length)return "Possível duplicidade: confira a ficha existente antes de importar.";
