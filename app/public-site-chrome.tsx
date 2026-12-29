@@ -5,6 +5,7 @@ import type {PublicSiteSettings} from "../lib/public-site-settings";
 import type {SiteLocale} from "../lib/site-i18n";
 import {uiText} from "../lib/site-i18n";
 import LanguageSwitcher from "./language-switcher";
+import {BITZ_BOOKING_URL} from "../lib/booking-engine";
 
 export default function PublicSiteChrome({
   settings,
@@ -58,7 +59,7 @@ export default function PublicSiteChrome({
         <Link href="/#contato">{t.contact}</Link>
       </nav>
 
-      <div className="siteNavActionsV7"><LanguageSwitcher locale={locale}/><Link className="siteBookV4" href="/reservar">{t.book} <ArrowRight size={16}/></Link></div>
+      <div className="siteNavActionsV7"><LanguageSwitcher locale={locale}/><a className="siteBookV4" href={BITZ_BOOKING_URL} target="_blank" rel="noopener noreferrer">{t.book} <ArrowRight size={16}/></a></div>
     </header>
 
     {children}
@@ -77,7 +78,7 @@ export default function PublicSiteChrome({
       <div className="siteFooterColumn">
         <small>{t.explore}</small>
         <Link href="/#hospedagem">{t.stay}</Link>
-        <Link href="/reservar">{t.reserve}</Link>
+        <a href={BITZ_BOOKING_URL} target="_blank" rel="noopener noreferrer">{t.reserve}</a>
         {navPages.slice(0,5).map(page=><Link href={"/"+page.slug} key={page.slug}>{page.navLabel||page.title}</Link>)}
         <Link href="/restaurante">Moriah Food</Link>
         <Link href="/blog">Journal</Link>

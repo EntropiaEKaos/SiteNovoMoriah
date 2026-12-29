@@ -1,4 +1,5 @@
 import type {Metadata} from "next";
+import {BITZ_BOOKING_URL,bookingCtaProps} from "../../../lib/booking-engine";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {ArrowRight,CalendarDays,Clock3,MapPin,Sparkles} from "lucide-react";
@@ -84,8 +85,8 @@ export default async function Page({params}:{params:Promise<{slug:string}>}){
           {localized.endsAt&&<div><Clock3 size={16}/><span><b>{t.end}</b>{localized.endsAt.toLocaleString(localeTag,{dateStyle:"medium",timeStyle:"short"})}</span></div>}
           {localized.venue&&<div><MapPin size={16}/><span><b>{t.place}</b>{localized.venue}{localized.address&&<small>{localized.address}</small>}</span></div>}
           {localized.ctaLabel&&localized.ctaHref
-            ?<a className="eventDetailActionV7" href={localized.ctaHref}>{localized.ctaLabel}<ArrowRight size={16}/></a>
-            :<Link className="eventDetailActionV7" href="/reservar">{t.stay} <ArrowRight size={16}/></Link>}
+            ?<a className="eventDetailActionV7" {...bookingCtaProps(localized.ctaHref)}>{localized.ctaLabel}<ArrowRight size={16}/></a>
+            :<a className="eventDetailActionV7" href={BITZ_BOOKING_URL} target="_blank" rel="noopener noreferrer">{t.stay} <ArrowRight size={16}/></a>}
         </aside>
       </section>
     </article>

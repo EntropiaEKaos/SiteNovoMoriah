@@ -3,7 +3,6 @@ import type {CSSProperties} from "react";
 import {
   ArrowRight,
   BedDouble,
-  CalendarDays,
   CheckCircle2,
   Coffee,
   HelpCircle,
@@ -28,13 +27,12 @@ import type {
 } from "@prisma/client";
 import type {PublicSiteSettings} from "../lib/public-site-settings";
 import type {SiteLocale} from "../lib/site-i18n";
+import {BITZ_BOOKING_URL,bookingCtaProps} from "../lib/booking-engine";
 
 type Props={
   sections:SiteSection[];
   settings:PublicSiteSettings|null;
   rooms:Accommodation[];
-  nightlyPrices?:Record<string,number|null>;
-  priceDate?:string;
   promo:Promotion|null;
   posts:BlogPost[];
   media:Media[];
@@ -124,15 +122,13 @@ export default function SiteBuilderRenderer({
   sections,
   settings,
   rooms,
-  nightlyPrices={},
-  priceDate="",
   promo,
   posts,
   media,
   whatsappHref,
   locale
 }:Props){
-  const localeTag=locale==="en"?"en-US":locale==="es"?"es-ES":"pt-BR";
+
   const t=locale==="en"?{
     checkIn:"Check-in",checkOut:"Check-out",guests:"Guests",search:"Search stays",direct:"Direct booking",ownTeam:"Service by our own team",experience:"Moriah experience",
     recommended:"Recommended",shared:"Shared room",upTo:"up to",beds:"bed(s)",guestsShort:"guest(s)",from:"From",rate:"Rate",perBed:"per bed / night",directMoriah:"Book directly with Moriah",bedsAvailable:"See available beds",availability:"Check availability",
@@ -166,21 +162,11 @@ export default function SiteBuilderRenderer({
             {section.eyebrow&&<div className="siteEyebrow">{section.eyebrow}</div>}
             <h1>{title}</h1>
             <p>{body}</p>
-            <form action="/reservar" method="get" className="siteSearchBar">
-              <label>
-                <span><CalendarDays size={16}/> {t.checkIn}</span>
-                <input type="date" name="checkIn" required/>
-              </label>
-              <label>
-                <span><CalendarDays size={16}/> {t.checkOut}</span>
-                <input type="date" name="checkOut" required/>
-              </label>
-              <label>
-                <span><Users size={16}/> {t.guests}</span>
-                <input type="number" name="guests" min="1" max="50" defaultValue="2" required/>
-              </label>
-              <button type="submit"><Search size={18}/> {t.search}</button>
-            </form>
+            <div className="siteHeroCta">
+              <a className="sitePrimaryCta" href={BITZ_BOOKING_URL} target="_blank" rel="noopener noreferrer">
+                <Search size={18}/> {t.search} <ArrowRight size={16}/>
+              </a>
+            </div>
             <div className="siteHeroSignals">
               <span><ShieldCheck size={15}/> {t.direct}</span>
               <span><CheckCircle2 size={15}/> {t.ownTeam}</span>
@@ -218,15 +204,13 @@ export default function SiteBuilderRenderer({
                 </div>}
                 <div className="siteStayOffer">
                   <div>
-                    <small>{nightlyPrices[room.id]!=null?(locale==="en"?"Next night":locale==="es"?"Próxima noche":"Próxima diária"):t.rate}</small>
-                    <strong>{nightlyPrices[room.id]!=null
-                      ?(nightlyPrices[room.id]!/100).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})
-                      :"Sob consulta"}</strong>
-                    <span>{nightlyPrices[room.id]!=null?priceDate+" • "+(room.sharedRoom?t.perBed:t.directMoriah):t.directMoriah}</span>
+                    <small>{t.rate}</small>
+                    <strong>{locale==="en"?"Live rates":locale==="es"?"Tarifas actualizadas":"Tarifas atualizadas"}</strong>
+                    <span>{locale==="en"?"See official rates on Bitz":locale==="es"?"Consulta los precios oficiales en Bitz":"Consulte os valores oficiais no Bitz"}</span>
                   </div>
-                  <Link href={"/reservar?accommodationId="+room.id}>
-                    {room.sharedRoom?t.bedsAvailable:t.availability} <ArrowRight size={15}/>
-                  </Link>
+                  <a href={BITZ_BOOKING_URL} target="_blank" rel="noopener noreferrer">
+                    {locale==="en"?"Rates & availability":locale==="es"?"Precios y disponibilidad":"Preços e disponibilidade"} <ArrowRight size={15}/>
+                  </a>
                 </div>
               </div>
             </article>)}
@@ -290,7 +274,7 @@ export default function SiteBuilderRenderer({
             {section.eyebrow&&<div className="siteEyebrow">{section.eyebrow}</div>}
             <h2>{section.title||"Comida boa também faz parte da estadia."}</h2>
             <p>{section.body||"Conheça o cardápio e peça direto pelo restaurante Moriah."}</p>
-            {section.ctaLabel&&section.ctaHref&&<Link className="sitePrimaryCta" href={section.ctaHref}>
+            {section.ctaLabel&&section.ctaHref&&<Link className="sitePrimaryCta" {...bookingCtaProps(section.ctaHref)}>
               <UtensilsCrossed size={18}/>{section.ctaLabel}
             </Link>}
           </div>
@@ -320,7 +304,7 @@ export default function SiteBuilderRenderer({
             </article>)}
           </div>
           {section.ctaLabel&&section.ctaHref&&<div className="siteSectionAction">
-            <Link className="siteSecondaryCta" href={section.ctaHref}>{section.ctaLabel}</Link>
+            <Link className="siteSecondaryCta" {...bookingCtaProps(section.ctaHref)}>{section.ctaLabel}</Link>
           </div>}
         </section>;
       }
@@ -333,7 +317,7 @@ export default function SiteBuilderRenderer({
             {section.title&&<h2>{section.title}</h2>}
             {section.subtitle&&<h3>{section.subtitle}</h3>}
             {lines(section.body).map((paragraph,index)=><p key={index}>{paragraph}</p>)}
-            {(section.ctaLabel&&section.ctaHref)&&<Link className="sitePrimaryCta" href={section.ctaHref}>{section.ctaLabel}<ArrowRight size={16}/></Link>}
+            {(section.ctaLabel&&section.ctaHref)&&<Link className="sitePrimaryCta" {...bookingCtaProps(section.ctaHref)}>{section.ctaLabel}<ArrowRight size={16}/></Link>}
           </div>
         </section>;
       }
@@ -344,8 +328,8 @@ export default function SiteBuilderRenderer({
           <h2>{section.title||"Faça da Moriah a sua base."}</h2>
           {section.body&&<p>{section.body}</p>}
           <div className="siteHeroActions">
-            {section.ctaLabel&&section.ctaHref&&<Link className="sitePrimaryCta" href={section.ctaHref}>{section.ctaLabel}<ArrowRight size={18}/></Link>}
-            {section.secondaryCtaLabel&&section.secondaryCtaHref&&<Link className="siteSecondaryCta" href={section.secondaryCtaHref}>{section.secondaryCtaLabel}</Link>}
+            {section.ctaLabel&&section.ctaHref&&<Link className="sitePrimaryCta" {...bookingCtaProps(section.ctaHref)}>{section.ctaLabel}<ArrowRight size={18}/></Link>}
+            {section.secondaryCtaLabel&&section.secondaryCtaHref&&<Link className="siteSecondaryCta" {...bookingCtaProps(section.secondaryCtaHref)}>{section.secondaryCtaLabel}</Link>}
           </div>
         </section>;
       }
@@ -410,7 +394,7 @@ export default function SiteBuilderRenderer({
           <div className="siteContactCards">
             <div><MapPin/><small>{t.address}</small><b>{settings?.address||"Praia Grande — SP"}</b></div>
             {whatsappHref&&<a href={whatsappHref} target="_blank" rel="noreferrer"><MessageCircle/><small>{t.whatsapp}</small><b>{t.talk}</b></a>}
-            {section.ctaLabel&&section.ctaHref&&<Link href={section.ctaHref}><ArrowRight/><small>{t.next}</small><b>{section.ctaLabel}</b></Link>}
+            {section.ctaLabel&&section.ctaHref&&<Link {...bookingCtaProps(section.ctaHref)}><ArrowRight/><small>{t.next}</small><b>{section.ctaLabel}</b></Link>}
           </div>
         </section>;
       }

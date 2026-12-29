@@ -1,5 +1,6 @@
 import Link from "next/link";
 import {prisma} from "../lib/prisma";
+import {BITZ_BOOKING_URL} from "../lib/booking-engine";
 
 export default async function PublicSubNav(){
   const pages=await prisma.sitePage.findMany({
@@ -16,7 +17,7 @@ export default async function PublicSubNav(){
       {pages.map(page=><Link href={"/"+page.slug} key={page.slug}>{page.navLabel||page.title}</Link>)}
       <Link href="/blog">Blog</Link>
       <Link href="/restaurante">Moriah Food</Link>
-      <Link className="publicPrimary" href="/reservar">Reservar</Link>
+      <a className="publicPrimary" href={BITZ_BOOKING_URL} target="_blank" rel="noopener noreferrer">Reservar</a>
     </div>
   </header>;
 }

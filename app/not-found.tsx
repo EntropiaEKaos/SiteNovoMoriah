@@ -1,4 +1,5 @@
 import Link from "next/link";
+import {BITZ_BOOKING_URL} from "../lib/booking-engine";
 
 export default function NotFound(){
   return <main className="systemStatePage">
@@ -7,7 +8,7 @@ export default function NotFound(){
     <p>O endereço pode ter mudado ou a página pode estar em rascunho no Site Studio.</p>
     <div>
       <Link className="sitePrimaryCta" href="/">Voltar ao início</Link>
-      <Link className="siteSecondaryCta" href="/reservar">Reservar</Link>
+      <a className="siteSecondaryCta" href={BITZ_BOOKING_URL} target="_blank" rel="noopener noreferrer">Reservar</a>
     </div>
   </main>;
 }
