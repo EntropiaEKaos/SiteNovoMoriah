@@ -14,3 +14,13 @@ export function resolveBookingCtaHref(href:string|null|undefined):string|null{
 export function isExternalHref(href:string):boolean{
   return /^https?:\/\//.test(href);
 }
+
+
+// Keep non-booking CMS links unchanged. The official engine owns prices,
+// availability and date/guest selection; never imply legacy query prefill.
+export function bookingCtaProps(href:string){
+  const resolved=resolveBookingCtaHref(href) || href;
+  return resolved===BITZ_BOOKING_URL
+    ?{href:resolved,target:"_blank",rel:"noopener noreferrer"}
+    :{href:resolved};
+}

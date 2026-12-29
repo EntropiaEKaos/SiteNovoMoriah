@@ -156,7 +156,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
       <summary className="calendarSettingsSummary">⚙ Personalizar calendário público e widget incorporável</summary>
       <article className="adminSectionCard">
         <div className="adminListCardHead">
-          <div><small>CALENDÁRIO EXTERNO</small><h2>Widget incorporável</h2><p>Leve a disponibilidade para outro site com iframe, sem expor o painel administrativo.</p></div>
+          <div><small>CALENDÁRIO EXTERNO</small><h2>Widget incorporável</h2><p>Encaminhe hóspedes ao Bitz, fonte oficial de disponibilidade e preços, sem expor o painel administrativo.</p></div>
           <span className={"adminChip "+(widget?.active?"ok":"warn")}>{widget?.active?"ATIVO":"CONFIGURAR"}</span>
         </div>
         <form action={saveCalendarWidgetSettings} className="adminFormGrid cols3">
@@ -165,7 +165,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{focus?:
           <label>Cor principal<input name="primaryColor" type="color" defaultValue={widget?.primaryColor||"#0b607a"}/></label>
           <label>Cor de destaque<input name="accentColor" type="color" defaultValue={widget?.accentColor||"#ffc845"}/></label>
           <label className="calendarWidgetCheck"><input name="active" type="checkbox" defaultChecked={widget?.active!==false}/> Widget ativo</label>
-          <label className="calendarWidgetCheck"><input name="showPrices" type="checkbox" defaultChecked={widget?.showPrices!==false}/> Mostrar preços</label>
+          <label className="calendarWidgetCheck"><input name="showPrices" type="checkbox" defaultChecked={widget?.showPrices!==false}/> Mencionar preços do Bitz</label>
           <label className="calendarWidgetCheck"><input name="allowBooking" type="checkbox" defaultChecked={widget?.allowBooking!==false}/> Permitir ir para reserva</label>
           <label className="calendarWidgetCheck"><input name="compact" type="checkbox" defaultChecked={widget?.compact===true}/> Modo compacto</label>
           <button className="span2">Salvar widget</button>
