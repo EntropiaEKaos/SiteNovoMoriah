@@ -37,7 +37,7 @@ export async function generateMetadata():Promise<Metadata>{
 const fallbackSections=[
   {
     id:"fallback-hero",type:"HERO",eyebrow:"POUSADA & HOSTEL • PRAIA GRANDE",title:null,subtitle:null,body:null,
-    imageUrl:null,imageAlt:null,mediaUrls:[],ctaLabel:"Reservar agora",ctaHref:"/reservar",
+    imageUrl:null,imageAlt:null,mediaUrls:[],ctaLabel:"Reservar agora",ctaHref:"https://reservas.bitzsoftwares.com.br/bbd0758f-f4d5-4609-999c-1f7690f6b31d/pt-BR",
     secondaryCtaLabel:"Conhecer acomodações",secondaryCtaHref:"#hospedagem",theme:"LIGHT",layout:"SPLIT",sortOrder:10,active:true
   },
   {
@@ -77,7 +77,7 @@ const fallbackSections=[
   {
     id:"fallback-cta",type:"CTA",eyebrow:"PRONTO PARA VIAJAR?",title:"Faça da Moriah a sua base.",subtitle:null,
     body:"Reserve direto conosco e tenha uma experiência simples do início ao fim.",
-    imageUrl:null,imageAlt:null,mediaUrls:[],ctaLabel:"Quero reservar",ctaHref:"/reservar",
+    imageUrl:null,imageAlt:null,mediaUrls:[],ctaLabel:"Quero reservar",ctaHref:"https://reservas.bitzsoftwares.com.br/bbd0758f-f4d5-4609-999c-1f7690f6b31d/pt-BR",
     secondaryCtaLabel:null,secondaryCtaHref:null,theme:"YELLOW",layout:"CENTERED",sortOrder:80,active:true
   }
 ] as unknown as SiteSection[];

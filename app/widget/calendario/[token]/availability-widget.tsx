@@ -1,6 +1,7 @@
 "use client";
 
 import {useMemo,useState} from "react";
+import {BITZ_BOOKING_URL} from "../../../../lib/booking-engine";
 
 type Room={
   id:string;
@@ -57,7 +58,7 @@ export default function AvailabilityWidget({
   }
 
   const href=room&&start&&end
-    ?"/reservar?accommodationId="+encodeURIComponent(room.id)+"&checkIn="+start+"&checkOut="+end
+    ?BITZ_BOOKING_URL
     :null;
 
   return <main className="externalCalendarWidget" style={{"--widget-primary":primaryColor,"--widget-accent":accentColor} as React.CSSProperties}>

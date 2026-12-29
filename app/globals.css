@@ -8227,3 +8227,8 @@ body:has(.calendarFocusPage) .adminWorkspace{margin-left:0!important}
 .calendarFocusPage .reservationMapScroll{max-height:calc(100dvh - 340px);overflow:auto}
 .calendarFocusPage .reservationMapToolbar{position:sticky;top:0;z-index:5}
 @media(max-width:700px){.calendarFocusToolbar{padding:15px;border-radius:14px}.calendarFocusPage{padding:8px!important}.calendarFocusPage .reservationMapScroll{max-height:calc(100dvh - 390px)}}
+
+/* Motor de reservas Bitz: CTA unico no lugar da busca propria */
+.siteHeroCta{margin-top:22px}
+.siteHeroCta .sitePrimaryCta{display:inline-flex;align-items:center;gap:10px}
+.roomBookingCta{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;background:var(--site-button,var(--site-blue));color:#fff;font-weight:900;text-decoration:none}

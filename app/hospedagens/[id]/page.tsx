@@ -6,6 +6,7 @@ import {prisma} from "../../../lib/prisma";
 import {loadPublicSiteSettings} from "../../../lib/public-site-settings";
 import PublicSiteChrome from "../../public-site-chrome";
 import {getSiteLocale,localizeRecord} from "../../../lib/site-i18n";
+import {BITZ_BOOKING_URL} from "../../../lib/booking-engine";
 export const dynamic="force-dynamic";
 
 export async function generateMetadata({params}:{params:Promise<{id:string}>}):Promise<Metadata>{
@@ -68,13 +69,7 @@ export default async function RoomDetail({params}:{params:Promise<{id:string}>})
           <small>{localizedRoom.sharedRoom?t.bedRate:t.directRate}</small>
           <div className="roomBookingPrice">{price||t.ask} {price&&<span>{localizedRoom.sharedRoom?t.perBed:t.perNight}</span>}</div>
           <p>{localizedRoom.sharedRoom?t.sharedCopy:t.privateCopy}</p>
-          <form action="/reservar" method="get" className="roomBookingForm">
-            <input type="hidden" name="accommodationId" value={localizedRoom.id}/>
-            <label>Check-in<input type="date" name="checkIn" required/></label>
-            <label>Check-out<input type="date" name="checkOut" required/></label>
-            <label>{localizedRoom.sharedRoom?t.bedsGuests:t.guests}<input type="number" name="guests" min="1" max={localizedRoom.sharedRoom?localizedRoom.bedCount:localizedRoom.capacity} defaultValue="1" required/></label>
-            <button type="submit">{t.availability}</button>
-          </form>
+          <a className="roomBookingCta" href={BITZ_BOOKING_URL} target="_blank" rel="noopener noreferrer">{t.availability}</a>
           <div className="roomDetailBadges" style={{marginTop:16}}><span><Clock3 size={14}/>Check-in {localizedRoom.checkInTime}</span><span><BedDouble size={14}/>{localizedRoom.sharedRoom?t.byBed:t.byRoom}</span></div>
         </aside>
       </div>

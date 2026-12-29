@@ -1,4 +1,5 @@
 import type {Metadata} from "next";
+import {BITZ_BOOKING_URL} from "../../../lib/booking-engine";
 import Link from "next/link";
 import {notFound} from "next/navigation";
 import {prisma} from "../../../lib/prisma";
@@ -70,7 +71,7 @@ export default async function Page({params}:{params:Promise<{slug:string}>}){
 
       <footer className="blogArticleFooterV6">
         <div><small>MORIAH JOURNAL</small><b>{t.footer}</b></div>
-        <Link className="sitePrimaryCta" href="/reservar">{t.availability}</Link>
+        <a className="sitePrimaryCta" href={BITZ_BOOKING_URL} target="_blank" rel="noopener noreferrer">{t.availability}</a>
       </footer>
     </article>
   </PublicSiteChrome>;
