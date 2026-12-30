@@ -4,6 +4,7 @@ import {prisma} from "../../lib/prisma";
 import PublicSiteChrome from "../public-site-chrome";
 import SiteBuilderRenderer from "../site-builder-renderer";
 import {getSiteLocale,localizeRecord} from "../../lib/site-i18n";
+import {withOfficialRoomPhotos} from "../../lib/room-photos";
 
 export const dynamic="force-dynamic";
 
@@ -80,7 +81,7 @@ export default async function DynamicSitePage({
 
   const localizedPage=localizeRecord(page,locale)||page;
   const localizedSettings=localizeRecord(settings,locale);
-  const localizedRooms=rooms.map(room=>localizeRecord(room,locale)!).filter(Boolean);
+  const localizedRooms=rooms.map(room=>withOfficialRoomPhotos(localizeRecord(room,locale)!)).filter(Boolean);
   const localizedPromo=localizeRecord(promo,locale);
   const localizedPosts=posts.map(post=>localizeRecord(post,locale)!).filter(Boolean);
   const localizedNavPages=navPages.map(item=>localizeRecord(item,locale)!).filter(Boolean);

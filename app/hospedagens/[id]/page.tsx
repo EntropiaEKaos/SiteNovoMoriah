@@ -7,15 +7,18 @@ import {loadPublicSiteSettings} from "../../../lib/public-site-settings";
 import PublicSiteChrome from "../../public-site-chrome";
 import {getSiteLocale,localizeRecord} from "../../../lib/site-i18n";
 import {BITZ_BOOKING_URL} from "../../../lib/booking-engine";
+import {withOfficialRoomPhotos} from "../../../lib/room-photos";
 export const dynamic="force-dynamic";
 
 export async function generateMetadata({params}:{params:Promise<{id:string}>}):Promise<Metadata>{
   const {id}=await params;
   const locale=await getSiteLocale();
-  const room=await prisma.accommodation.findFirst({where:{id,active:true},select:{name:true,description:true,coverImage:true,translations:true}});
+  const room=await prisma.accommodation.findFirst({where:{id,active:true},select:{name:true,description:true,coverImage:true,sharedRoom:true,roomNumber:true,translations:true}});
   if(!room)return {};
-  const localized=localizeRecord(room,locale)||room;
-  return {title:localized.name+" | Pousada Moriah",description:localized.description,openGraph:localized.coverImage?{images:[localized.coverImage]}:undefined};
+  const localized=withOfficialRoomPhotos(localizeRecord(room,locale)||room);
+  // Capa oficial e data URI embutido: nao serve como og:image (exige URL).
+  const ogImage=localized.coverImage&&!localized.coverImage.startsWith("data:")?localized.coverImage:undefined;
+  return {title:localized.name+" | Pousada Moriah",description:localized.description,openGraph:ogImage?{images:[ogImage]}:undefined};
 }
 
 export default async function RoomDetail({params}:{params:Promise<{id:string}>}){
@@ -27,7 +30,7 @@ export default async function RoomDetail({params}:{params:Promise<{id:string}>})
     prisma.sitePage.findMany({where:{published:true,showInNav:true,slug:{not:"home"}},select:{slug:true,title:true,navLabel:true,translations:true},orderBy:[{sortOrder:"asc"},{createdAt:"asc"}],take:6})
   ]);
   if(!room)notFound();
-  const localizedRoom=localizeRecord(room,locale)||room;
+  const localizedRoom=withOfficialRoomPhotos(localizeRecord(room,locale)||room);
   const localizedSettings=localizeRecord(settings,locale);
   const localizedNavPages=navPages.map(page=>localizeRecord(page,locale)!).filter(Boolean);
   const t=locale==="en"?{stays:"Stays",shared:"SHARED ROOM",beds:"bed(s)",upTo:"up to",guests:"guest(s)",bath:"bathroom(s)",direct:"Direct booking",details:"Stay details",type:"Type",sharedLabel:"Shared",bedsLabel:"Beds",consult:"Ask us",floor:"Floor",amenities:"Amenities",gallery:"Full gallery",rules:"Rules and information",bedRate:"RATE PER BED / NIGHT",directRate:"DIRECT BOOKING",ask:"Contact us",perBed:"/ bed",perNight:"/ night",sharedCopy:"Choose dates and number of guests. The system checks how many beds are still available.",privateCopy:"Check your dates and continue with a direct booking with Moriah.",bedsGuests:"Beds / guests",availability:"Check availability",byBed:"Booking per bed",byRoom:"Room booking"}:locale==="es"?{stays:"Hospedajes",shared:"HABITACIÓN COMPARTIDA",beds:"cama(s)",upTo:"hasta",guests:"huésped(es)",bath:"baño(s)",direct:"Reserva directa",details:"Detalles del hospedaje",type:"Tipo",sharedLabel:"Compartido",bedsLabel:"Camas",consult:"Consultar",floor:"Piso",amenities:"Comodidades",gallery:"Galería completa",rules:"Reglas e información",bedRate:"TARIFA POR CAMA / NOCHE",directRate:"RESERVA DIRECTA",ask:"Consultar",perBed:"/ cama",perNight:"/ noche",sharedCopy:"Elige las fechas y la cantidad de huéspedes. El sistema verifica cuántas camas siguen disponibles.",privateCopy:"Consulta tus fechas y continúa con la reserva directa con Moriah.",bedsGuests:"Camas / huéspedes",availability:"Ver disponibilidad",byBed:"Reserva por cama",byRoom:"Reserva de la habitación"}:{stays:"Hospedagens",shared:"QUARTO COMPARTILHADO",beds:"cama(s)",upTo:"até",guests:"hóspede(s)",bath:"banheiro(s)",direct:"Reserva direta",details:"Detalhes da hospedagem",type:"Tipo",sharedLabel:"Compartilhado",bedsLabel:"Camas",consult:"Consulte",floor:"Andar",amenities:"Comodidades",gallery:"Galeria completa",rules:"Regras e informações",bedRate:"TARIFA POR CAMA / NOITE",directRate:"RESERVA DIRETA",ask:"Sob consulta",perBed:"/ cama",perNight:"/ noite",sharedCopy:"Escolha as datas e a quantidade de hóspedes. O sistema verifica quantas camas ainda estão disponíveis.",privateCopy:"Consulte suas datas e siga para a reserva direta com a Moriah.",bedsGuests:"Camas / hóspedes",availability:"Ver disponibilidade",byBed:"Reserva por cama",byRoom:"Reserva do quarto"};
