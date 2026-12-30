@@ -81,7 +81,7 @@ export default async function DynamicSitePage({
 
   const localizedPage=localizeRecord(page,locale)||page;
   const localizedSettings=localizeRecord(settings,locale);
-  const localizedRooms=rooms.map(room=>withOfficialRoomPhotos(localizeRecord(room,locale)!)).filter(Boolean);
+  const localizedRooms=rooms.map(room=>withOfficialRoomPhotos(localizeRecord(room,locale)!,room)).filter(Boolean);
   const localizedPromo=localizeRecord(promo,locale);
   const localizedPosts=posts.map(post=>localizeRecord(post,locale)!).filter(Boolean);
   const localizedNavPages=navPages.map(item=>localizeRecord(item,locale)!).filter(Boolean);

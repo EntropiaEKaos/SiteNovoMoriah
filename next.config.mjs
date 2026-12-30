@@ -3,6 +3,9 @@ const nextConfig={
   poweredByHeader:false,
   async headers(){
     return [{
+      source:"/rooms/20261230/:path*",
+      headers:[{key:"Cache-Control",value:"public, max-age=31536000, immutable"}]
+    },{
       source:"/:path*",
       headers:[
         {key:"X-Content-Type-Options",value:"nosniff"},

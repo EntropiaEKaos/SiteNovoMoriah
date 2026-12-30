@@ -8232,3 +8232,9 @@ body:has(.calendarFocusPage) .adminWorkspace{margin-left:0!important}
 .siteHeroCta{margin-top:22px}
 .siteHeroCta .sitePrimaryCta{display:inline-flex;align-items:center;gap:10px}
 .roomBookingCta{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:10px;background:var(--site-button,var(--site-blue));color:#fff;font-weight:900;text-decoration:none}
+
+/* Galeria completa das acomodações: todas as fotos, também no celular. */
+.roomPhotoGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.roomPhotoTile{margin:0;aspect-ratio:4/3;overflow:hidden;border-radius:8px;background:#e7edef}
+.roomPhotoTile img{width:100%;height:100%;object-fit:cover;display:block}
+@media(max-width:850px){.roomPhotoGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
