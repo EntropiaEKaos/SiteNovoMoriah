@@ -49,3 +49,13 @@ test("mobile accommodation gallery has no hidden tile and lazy-loads all photogr
   assert.match(page,/loading="lazy" decoding="async"/);
   assert.doesNotMatch(page,/siteGalleryTile tile-/);
 });
+
+// Produção: as quatro suítes têm o mesmo número cadastrado.
+test("room names win over a reused roomNumber in production",()=>{
+  for(const [room,key] of rooms){
+    assert.equal(roomPhotoKey({...room,roomNumber:"1"}),key);
+  }
+  assert.equal(roomPhotoKey({name:"Suite Guilhermina",roomNumber:"1"}),"guilhermina");
+  assert.equal(roomPhotoKey({name:"Suite Master",roomNumber:"1"}),"master");
+  assert.equal(roomPhotoKey({name:"Suíte Canto do Forte",roomNumber:"1"}),"canto-do-forte");
+});
