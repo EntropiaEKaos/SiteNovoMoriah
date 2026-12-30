@@ -57,14 +57,15 @@ export function roomPhotoKey(room:RoomPhotoIdentity):string|null{
   const name=normalize(room.name||"");
   const number=String(room.roomNumber||"").replace(/\D/g,"").replace(/^0+(?=\d)/,"");
   if(room.sharedRoom||name.includes("hostel")||name.includes("compartilhado"))return "compartilhado";
-  if(number==="1")return "aviacao";
-  if(number==="2")return "canto-do-forte";
-  if(number==="3")return "guilhermina";
-  if(number==="4")return "master";
   if(name.includes("aviacao"))return "aviacao";
   if(name.includes("canto do forte"))return "canto-do-forte";
   if(name.includes("guilhermina"))return "guilhermina";
   if(name.includes("master")||name.includes("varanda"))return "master";
+  // O nome cadastrado tem precedência: números podem se repetir entre suítes.
+  if(number==="1")return "aviacao";
+  if(number==="2")return "canto-do-forte";
+  if(number==="3")return "guilhermina";
+  if(number==="4")return "master";
   return null;
 }
 
