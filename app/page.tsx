@@ -15,6 +15,7 @@ import SiteBuilderRenderer from "./site-builder-renderer";
 import PublicSiteChrome from "./public-site-chrome";
 import EventShowcase from "./event-showcase";
 import {getSiteLocale,localizeRecord} from "../lib/site-i18n";
+import {withOfficialRoomPhotos} from "../lib/room-photos";
 
 export const dynamic="force-dynamic";
 
@@ -139,7 +140,7 @@ export default async function Home(){
     :null;
 
   const localizedSettings=localizeRecord(settings,locale);
-  const localizedRooms=rooms.map(room=>localizeRecord(room,locale)!).filter(Boolean);
+  const localizedRooms=rooms.map(room=>withOfficialRoomPhotos(localizeRecord(room,locale)!,room)).filter(Boolean);
   const localizedPromo=localizeRecord(promo,locale);
   const localizedPosts=posts.map(post=>localizeRecord(post,locale)!).filter(Boolean);
   const localizedPage=localizeRecord(page,locale);
